@@ -4,6 +4,7 @@ WARNING_FLAGS := -Wall -Wextra -Wpedantic -Wshadow -Wconversion
 C_STANDARD := -std=c11
 GENERIC_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
 BENCHMARK_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O3
+AVX2_BENCHMARK_OBJECT_CFLAGS := $(BENCHMARK_CFLAGS) -mavx2
 AVX2_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
 AVX2_OBJECT_CFLAGS := $(AVX2_CFLAGS) -mavx2
 SANITIZER_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O1 -g3 \
@@ -24,9 +25,13 @@ AVX2_SANITIZER_TEST := build/avx2-sanitize/sm3_avx2_test
 AVX2_SANITIZER_OBJECTS := build/avx2-sanitize/sm3.o \
 	build/avx2-sanitize/sm3_avx2.o \
 	build/avx2-sanitize/sm3_avx2_test.o
+AVX2_BENCH := build/avx2-bench/sm3_avx2_bench
+AVX2_BENCH_OBJECTS := build/avx2-bench/sm3.o \
+	build/avx2-bench/sm3_avx2.o build/avx2-bench/sm3_avx2_bench.o
 
 .PHONY: generic test-generic test-generic-sanitize bench-generic \
-	run-bench-generic avx2 test-avx2 test-avx2-sanitize clean
+	run-bench-generic avx2 test-avx2 test-avx2-sanitize bench-avx2 \
+	run-bench-avx2 clean
 
 generic: $(GENERIC_TEST)
 
@@ -52,6 +57,11 @@ test-avx2-sanitize: $(AVX2_SANITIZER_TEST)
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
 	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 	./$(AVX2_SANITIZER_TEST)
+
+bench-avx2: $(AVX2_BENCH)
+
+run-bench-avx2: $(AVX2_BENCH)
+	./$(AVX2_BENCH)
 
 $(GENERIC_TEST): $(SOURCES) $(HEADERS)
 	@mkdir -p $(dir $@)
@@ -99,6 +109,23 @@ build/avx2-sanitize/sm3_avx2_test.o: test/sm3_avx2_test.c include/sm3.h \
 	include/sm3_avx2.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(SANITIZER_CFLAGS) -c $< -o $@
+
+$(AVX2_BENCH): $(AVX2_BENCH_OBJECTS)
+	$(CC) $(BENCHMARK_CFLAGS) $(AVX2_BENCH_OBJECTS) -o $@
+
+build/avx2-bench/sm3.o: src/common/sm3.c include/sm3.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(BENCHMARK_CFLAGS) -c $< -o $@
+
+build/avx2-bench/sm3_avx2.o: src/x86/sm3_avx2.c include/sm3.h \
+	include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(AVX2_BENCHMARK_OBJECT_CFLAGS) -c $< -o $@
+
+build/avx2-bench/sm3_avx2_bench.o: bench/sm3_avx2_bench.c include/sm3.h \
+	include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(BENCHMARK_CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf -- build

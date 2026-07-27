@@ -2,11 +2,11 @@
 
 ## 实验目标
 
-本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线、自动化正确性测试、可重复性能基线，以及 x86 AVX2 八消息并行版本的正确性验证；AVX2 性能对比尚未进行。
+本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线、自动化正确性测试、可重复性能基线，以及 x86 AVX2 八消息并行版本的正确性验证和配对性能测试。
 
 计划平台：
 
-- x86：Windows WSL2（Ubuntu），采用 AVX2；当前已完成八消息并行版本的正确性验证。
+- x86：Windows WSL2（Ubuntu），采用 AVX2；当前已完成八消息并行版本的正确性验证和配对性能测试。
 - ARM64：鲲鹏 920，后续在对应平台上完成。
 
 ## 工程目录
@@ -79,7 +79,38 @@ make test-avx2-sanitize
 ./scripts/run_avx2_tests.sh
 ```
 
-记录脚本先从源码重建并运行通用测试，再运行普通及 ASan/UBSan AVX2 测试，并检查 AVX2 对象的反汇编。真实结果保存在 `results/x86/avx2_correctness.txt`。当前阶段只验证正确性，未执行 AVX2 benchmark、未计算加速比；ARM64/NEON 尚未实现。
+记录脚本先从源码重建并运行通用测试，再运行普通及 ASan/UBSan AVX2 测试，并检查 AVX2 对象的反汇编。真实结果保存在 `results/x86/avx2_correctness.txt`。
+
+## AVX2 配对性能 benchmark
+
+配对 benchmark 在同一进程中使用同一组八条确定性等长消息，对比两种工作负载：`scalar-batch8` 每次迭代顺序调用八次 `sm3_hash`，`avx2-batch8` 每次迭代调用一次 `sm3_hash8_avx2`。正式 speedup 只比较这两个批量模式，不代表单条消息延迟获得相同加速。
+
+构建和运行：
+
+```bash
+make bench-avx2
+make run-bench-avx2
+SM3_BENCH_CPU=0 ./scripts/run_avx2_benchmark.sh
+```
+
+正式实验固定逻辑 CPU 0；脚本也允许通过 `SM3_BENCH_CPU` 指定其他 CPU，但不同 CPU 的结果不应混合作为正式对比。每种模式独立预热和校准，采集 7 个样本并报告中位数；奇数样本先测标量，偶数样本先测 AVX2。MiB/s 按 1024×1024 字节计算，`speedup = AVX2 MiB/s ÷ scalar MiB/s`，并使用 ns/byte 的反向比值交叉验证。
+
+CPU 0 上第二次完整运行的正式结果：
+
+| 每条消息长度 | scalar-batch8 MiB/s | avx2-batch8 MiB/s | speedup |
+|---:|---:|---:|---:|
+| 64 | 89.958588 | 701.187791 | 7.794562 |
+| 1024 | 171.780266 | 1379.452367 | 8.030331 |
+| 16384 | 183.184826 | 1450.144054 | 7.916289 |
+| 1048576 | 182.933122 | 1438.588878 | 7.864015 |
+
+结果文件：
+
+- `results/x86/avx2_benchmark.txt`：环境、编译命令、原始样本、反汇编和总体结论；
+- `results/x86/avx2_benchmark.csv`：两种批量模式的中位性能；
+- `results/x86/avx2_speedup.csv`：四个长度的配对 speedup。
+
+两次相同 CPU 运行的 checksum 和 measured fold 完全一致，8 个吞吐量结果的相对差异均未超过 2.5%。WSL、后台负载、动态频率及混合核心调度仍会影响结果；这些数据仅用于本机相同条件下的实现比较，不用于直接比较 x86 与鲲鹏的绝对性能。ARM64/NEON 尚未实现。
 
 ## 通用 C 性能基线
 
@@ -113,7 +144,7 @@ SM3_BENCH_CPU=4 ./scripts/run_generic_benchmark.sh
 
 当前正式基线默认绑定逻辑 CPU 0。后续 AVX2 必须使用同一逻辑 CPU、同一脚本和尽量相同的测试条件，不应在 generic 与 AVX2 测试之间随意更换 CPU。Intel Core i7-13700H 属于混合核心架构，但 WSL 提供的拓扑与频率字段不一定能够可靠区分 P-core 和 E-core；本次 `lscpu -e` 的 MAXMHZ、MINMHZ 字段不可用。WSL、后台负载和动态频率仍会影响结果，因此数据只用于本机同平台版本间对比，不用于直接比较鲲鹏与 x86 的绝对性能。
 
-当前已完成 AVX2 八路等长消息实现的正确性验证，但尚未进行 AVX2 性能对比；AVX-512、ARM64 和 NEON 尚未实现。
+当前已完成 AVX2 八路等长消息实现的正确性验证和配对性能测试；AVX-512、ARM64 和 NEON 尚未实现。
 
 ## x86 平台检查
 
@@ -129,4 +160,4 @@ SM3_BENCH_CPU=4 ./scripts/run_generic_benchmark.sh
 
 当前检测环境为 x86_64，CPU 的 `/proc/cpuinfo` 标志包含 AVX 和 AVX2，但不包含 AVX-512F。因此，本实验后续的 x86 SIMD 优化选择 AVX2，不选择 AVX-512。
 
-本结论描述当前检测到的平台能力；AVX2 八路版本已通过正确性验证，ARM64 版本尚未实现。
+本结论描述当前检测到的平台能力；AVX2 八路版本已通过正确性验证和配对性能测试，ARM64 版本尚未实现。

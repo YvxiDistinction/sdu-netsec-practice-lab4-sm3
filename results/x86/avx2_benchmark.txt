@@ -1,0 +1,289 @@
+Paired Scalar and AVX2 SM3 Benchmark Record
+===========================================
+
+[Environment]
+Time: 2026-07-27T20:24:47+08:00
+uname -a: Linux LAPTOP-4TIHOSVP 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+CPU model: 13th Gen Intel(R) Core(TM) i7-13700H
+GCC: 13.3.0
+Git commit: fea5ace34fc0747f5b8237af11efab578627a5c1
+Git status --short:
+ M Makefile
+?? bench/sm3_avx2_bench.c
+?? results/x86/avx2_benchmark.csv
+?? results/x86/avx2_benchmark.txt
+?? results/x86/avx2_speedup.csv
+?? scripts/run_avx2_benchmark.sh
+CPU AVX2 support detected: yes
+taskset available: yes
+taskset used: yes
+requested CPU: 0
+actual benchmark CPU: 0
+taskset note: taskset binding enabled for logical CPU 0.
+Scope note: scalar-batch8 and avx2-batch8 run in one process on identical messages.
+Scope note: official generic and AVX2 experiments use logical CPU 0.
+Scope note: WSL topology may not reliably distinguish P-cores from E-cores.
+Scope note: results compare implementations on this x86 machine only.
+Scope note: do not compare these absolute results directly with Kunpeng.
+
+[Logical CPU topology]
+Command: lscpu -e=CPU,CORE,SOCKET,ONLINE,MAXMHZ,MINMHZ
+CPU CORE SOCKET ONLINE MAXMHZ MINMHZ
+  0    0      0    yes      -      -
+  1    0      0    yes      -      -
+  2    1      0    yes      -      -
+  3    1      0    yes      -      -
+  4    2      0    yes      -      -
+  5    2      0    yes      -      -
+  6    3      0    yes      -      -
+  7    3      0    yes      -      -
+  8    4      0    yes      -      -
+  9    4      0    yes      -      -
+ 10    5      0    yes      -      -
+ 11    5      0    yes      -      -
+ 12    6      0    yes      -      -
+ 13    6      0    yes      -      -
+ 14    7      0    yes      -      -
+ 15    7      0    yes      -      -
+ 16    8      0    yes      -      -
+ 17    8      0    yes      -      -
+ 18    9      0    yes      -      -
+ 19    9      0    yes      -      -
+
+[Generic correctness prerequisite]
+Command: make -B test-generic
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 src/common/sm3.c test/sm3_test.c -o build/generic/sm3_test
+./build/generic/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[AVX2 correctness prerequisite]
+Command: make -B test-avx2
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c src/common/sm3.c -o build/avx2/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -mavx2 -c src/x86/sm3_avx2.c -o build/avx2/sm3_avx2.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c test/sm3_avx2_test.c -o build/avx2/sm3_avx2_test.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 build/avx2/sm3.o build/avx2/sm3_avx2.o build/avx2/sm3_avx2_test.o -o build/avx2/sm3_avx2_test
+./build/avx2/sm3_avx2_test
+PASS: standard vector: empty
+PASS: standard vector: abc
+PASS: different messages: 3 bytes
+PASS: different messages: 64 bytes
+PASS: scalar equivalence: 0 bytes
+PASS: scalar equivalence: 1 bytes
+PASS: scalar equivalence: 55 bytes
+PASS: scalar equivalence: 56 bytes
+PASS: scalar equivalence: 63 bytes
+PASS: scalar equivalence: 64 bytes
+PASS: scalar equivalence: 65 bytes
+PASS: scalar equivalence: 127 bytes
+PASS: scalar equivalence: 128 bytes
+PASS: scalar equivalence: 129 bytes
+PASS: scalar equivalence: 1024 bytes
+PASS: scalar equivalence: 16384 bytes
+PASS: digest output canaries
+PASS: invalid parameters rejected
+Overall: PASS
+Step result: PASS
+
+[AVX2 benchmark compilation]
+Command: make -B bench-avx2
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -c src/common/sm3.c -o build/avx2-bench/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -mavx2 -c src/x86/sm3_avx2.c -o build/avx2-bench/sm3_avx2.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -c bench/sm3_avx2_bench.c -o build/avx2-bench/sm3_avx2_bench.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 build/avx2-bench/sm3.o build/avx2-bench/sm3_avx2.o build/avx2-bench/sm3_avx2_bench.o -o build/avx2-bench/sm3_avx2_bench
+Step result: PASS
+
+[Compilation isolation]
+Command: make -n -B bench-avx2
+mkdir -p build/avx2-bench/
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -c src/common/sm3.c -o build/avx2-bench/sm3.o
+mkdir -p build/avx2-bench/
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -mavx2 -c src/x86/sm3_avx2.c -o build/avx2-bench/sm3_avx2.o
+mkdir -p build/avx2-bench/
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 -c bench/sm3_avx2_bench.c -o build/avx2-bench/sm3_avx2_bench.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O3 build/avx2-bench/sm3.o build/avx2-bench/sm3_avx2.o build/avx2-bench/sm3_avx2_bench.o -o build/avx2-bench/sm3_avx2_bench
+benchmark main object compiled with AVX2: no
+generic SM3 object compiled with AVX2: no
+AVX2 SM3 object compiled with AVX2: yes
+Compilation isolation: PASS
+
+[AVX2 object instruction inspection]
+Command: nm -C build/avx2-bench/sm3_avx2.o
+AVX2 core symbol inspected: sm3_compress8
+Command: objdump -d -M intel --disassemble=sm3_compress8 build/avx2-bench/sm3_avx2.o
+YMM registers detected in AVX2 routine: yes
+explicit AVX2 integer instructions detected: yes
+ZMM/AVX-512 detected: no
+Disassembly checks: PASS
+
+[Paired benchmark execution]
+Command: taskset -c 0 /home/yvxi/workplace/sdu_course/netsec-practice/lab4-sm3/sdu-netsec-practice-lab4-sm3/build/avx2-bench/sm3_avx2_bench
+SM3 paired scalar-batch8 and AVX2-batch8 benchmark
+clock=CLOCK_MONOTONIC_RAW samples=7 target_sample_seconds=0.140
+NOTE: each iteration processes eight equal-length messages; speedup compares scalar-batch8 with avx2-batch8.
+VALIDATION message_bytes=64 lanes=8 result=PASS checksum=bb42dee40f84f85a
+VALIDATION message_bytes=1024 lanes=8 result=PASS checksum=8cc713161e6007d4
+VALIDATION message_bytes=16384 lanes=8 result=PASS checksum=e1cf9877ac426362
+VALIDATION message_bytes=1048576 lanes=8 result=PASS checksum=86066f7f6dad084f
+PASS: all AVX2 digests match scalar references before timing
+
+CASE_BEGIN message_bytes=64 lanes=8
+WARMUP mode=scalar-batch8 message_bytes=64 result=PASS
+WARMUP mode=avx2-batch8 message_bytes=64 result=PASS
+CALIBRATION mode=scalar-batch8 message_bytes=64 iterations=26755 target_seconds=0.140 calibrated_seconds=0.142835744
+CALIBRATION mode=avx2-batch8 message_bytes=64 iterations=208097 target_seconds=0.140 calibrated_seconds=0.144908287
+SAMPLE_ORDER message_bytes=64 sample=1 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=1 iterations=26755 total_bytes=13698560 seconds=0.142158115
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=1 iterations=208097 total_bytes=106545664 seconds=0.143181885
+SAMPLE_ORDER message_bytes=64 sample=2 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=2 iterations=208097 total_bytes=106545664 seconds=0.146665669
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=2 iterations=26755 total_bytes=13698560 seconds=0.145760653
+SAMPLE_ORDER message_bytes=64 sample=3 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=3 iterations=26755 total_bytes=13698560 seconds=0.142458987
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=3 iterations=208097 total_bytes=106545664 seconds=0.143798583
+SAMPLE_ORDER message_bytes=64 sample=4 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=4 iterations=208097 total_bytes=106545664 seconds=0.144911056
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=4 iterations=26755 total_bytes=13698560 seconds=0.145523250
+SAMPLE_ORDER message_bytes=64 sample=5 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=5 iterations=26755 total_bytes=13698560 seconds=0.145221986
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=5 iterations=208097 total_bytes=106545664 seconds=0.148733632
+SAMPLE_ORDER message_bytes=64 sample=6 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=6 iterations=208097 total_bytes=106545664 seconds=0.144683442
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=6 iterations=26755 total_bytes=13698560 seconds=0.145058753
+SAMPLE_ORDER message_bytes=64 sample=7 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=64 sample=7 iterations=26755 total_bytes=13698560 seconds=0.147852453
+SAMPLE mode=avx2-batch8 message_bytes=64 sample=7 iterations=208097 total_bytes=106545664 seconds=0.147829988
+RESULT mode=scalar-batch8 message_bytes=64 iterations=26755 total_bytes=13698560 samples=7 median_seconds=0.145221986 min_seconds=0.142158115 median_mib_per_s=89.958588 median_ns_per_byte=10.601259 checksum=bb42dee40f84f85a measured_fold=c9bb6281a1a25622
+CSV,scalar-batch8,64,26755,7,0.145221986,0.142158115,89.958588,10.601259,bb42dee40f84f85a,c9bb6281a1a25622
+RESULT mode=avx2-batch8 message_bytes=64 iterations=208097 total_bytes=106545664 samples=7 median_seconds=0.144911056 min_seconds=0.143181885 median_mib_per_s=701.187791 median_ns_per_byte=1.360084 checksum=bb42dee40f84f85a measured_fold=c9bb6281a1a25622
+CSV,avx2-batch8,64,208097,7,0.144911056,0.143181885,701.187791,1.360084,bb42dee40f84f85a,c9bb6281a1a25622
+SPEEDUP message_bytes=64 scalar_mib_per_s=89.958588 avx2_mib_per_s=701.187791 scalar_ns_per_byte=10.601259 avx2_ns_per_byte=1.360084 speedup=7.794562 ns_crosscheck=7.794562
+SPEEDUP_CSV,64,89.958588,701.187791,10.601259,1.360084,7.794562
+
+CASE_BEGIN message_bytes=1024 lanes=8
+WARMUP mode=scalar-batch8 message_bytes=1024 result=PASS
+WARMUP mode=avx2-batch8 message_bytes=1024 result=PASS
+CALIBRATION mode=scalar-batch8 message_bytes=1024 iterations=3098 target_seconds=0.140 calibrated_seconds=0.140510809
+CALIBRATION mode=avx2-batch8 message_bytes=1024 iterations=24725 target_seconds=0.140 calibrated_seconds=0.142770689
+SAMPLE_ORDER message_bytes=1024 sample=1 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=1 iterations=3098 total_bytes=25378816 seconds=0.139766953
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=1 iterations=24725 total_bytes=202547200 seconds=0.139522974
+SAMPLE_ORDER message_bytes=1024 sample=2 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=2 iterations=24725 total_bytes=202547200 seconds=0.143195861
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=2 iterations=3098 total_bytes=25378816 seconds=0.139955631
+SAMPLE_ORDER message_bytes=1024 sample=3 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=3 iterations=3098 total_bytes=25378816 seconds=0.142888023
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=3 iterations=24725 total_bytes=202547200 seconds=0.139575979
+SAMPLE_ORDER message_bytes=1024 sample=4 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=4 iterations=24725 total_bytes=202547200 seconds=0.140029527
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=4 iterations=3098 total_bytes=25378816 seconds=0.140895841
+SAMPLE_ORDER message_bytes=1024 sample=5 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=5 iterations=3098 total_bytes=25378816 seconds=0.143495721
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=5 iterations=24725 total_bytes=202547200 seconds=0.140923359
+SAMPLE_ORDER message_bytes=1024 sample=6 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=6 iterations=24725 total_bytes=202547200 seconds=0.140913870
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=6 iterations=3098 total_bytes=25378816 seconds=0.139096298
+SAMPLE_ORDER message_bytes=1024 sample=7 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1024 sample=7 iterations=3098 total_bytes=25378816 seconds=0.145908558
+SAMPLE mode=avx2-batch8 message_bytes=1024 sample=7 iterations=24725 total_bytes=202547200 seconds=0.139330782
+RESULT mode=scalar-batch8 message_bytes=1024 iterations=3098 total_bytes=25378816 samples=7 median_seconds=0.140895841 min_seconds=0.139096298 median_mib_per_s=171.780266 median_ns_per_byte=5.551711 checksum=8cc713161e6007d4 measured_fold=6e6d9e48602ef674
+CSV,scalar-batch8,1024,3098,7,0.140895841,0.139096298,171.780266,5.551711,8cc713161e6007d4,6e6d9e48602ef674
+RESULT mode=avx2-batch8 message_bytes=1024 iterations=24725 total_bytes=202547200 samples=7 median_seconds=0.140029527 min_seconds=0.139330782 median_mib_per_s=1379.452367 median_ns_per_byte=0.691343 checksum=8cc713161e6007d4 measured_fold=6e6d9e48602ef674
+CSV,avx2-batch8,1024,24725,7,0.140029527,0.139330782,1379.452367,0.691343,8cc713161e6007d4,6e6d9e48602ef674
+SPEEDUP message_bytes=1024 scalar_mib_per_s=171.780266 avx2_mib_per_s=1379.452367 scalar_ns_per_byte=5.551711 avx2_ns_per_byte=0.691343 speedup=8.030331 ns_crosscheck=8.030331
+SPEEDUP_CSV,1024,171.780266,1379.452367,5.551711,0.691343,8.030331
+
+CASE_BEGIN message_bytes=16384 lanes=8
+WARMUP mode=scalar-batch8 message_bytes=16384 result=PASS
+WARMUP mode=avx2-batch8 message_bytes=16384 result=PASS
+CALIBRATION mode=scalar-batch8 message_bytes=16384 iterations=212 target_seconds=0.140 calibrated_seconds=0.143851734
+CALIBRATION mode=avx2-batch8 message_bytes=16384 iterations=1685 target_seconds=0.140 calibrated_seconds=0.144884121
+SAMPLE_ORDER message_bytes=16384 sample=1 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=1 iterations=212 total_bytes=27787264 seconds=0.144953555
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=1 iterations=1685 total_bytes=220856320 seconds=0.145423415
+SAMPLE_ORDER message_bytes=16384 sample=2 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=2 iterations=1685 total_bytes=220856320 seconds=0.143218026
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=2 iterations=212 total_bytes=27787264 seconds=0.143111916
+SAMPLE_ORDER message_bytes=16384 sample=3 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=3 iterations=212 total_bytes=27787264 seconds=0.143485025
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=3 iterations=1685 total_bytes=220856320 seconds=0.144835946
+SAMPLE_ORDER message_bytes=16384 sample=4 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=4 iterations=1685 total_bytes=220856320 seconds=0.146048726
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=4 iterations=212 total_bytes=27787264 seconds=0.144706905
+SAMPLE_ORDER message_bytes=16384 sample=5 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=5 iterations=212 total_bytes=27787264 seconds=0.144662637
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=5 iterations=1685 total_bytes=220856320 seconds=0.145244191
+SAMPLE_ORDER message_bytes=16384 sample=6 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=6 iterations=1685 total_bytes=220856320 seconds=0.145469896
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=6 iterations=212 total_bytes=27787264 seconds=0.156529178
+SAMPLE_ORDER message_bytes=16384 sample=7 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=16384 sample=7 iterations=212 total_bytes=27787264 seconds=0.144213552
+SAMPLE mode=avx2-batch8 message_bytes=16384 sample=7 iterations=1685 total_bytes=220856320 seconds=0.144665882
+RESULT mode=scalar-batch8 message_bytes=16384 iterations=212 total_bytes=27787264 samples=7 median_seconds=0.144662637 min_seconds=0.143111916 median_mib_per_s=183.184826 median_ns_per_byte=5.206077 checksum=e1cf9877ac426362 measured_fold=9a4d631d8c66114e
+CSV,scalar-batch8,16384,212,7,0.144662637,0.143111916,183.184826,5.206077,e1cf9877ac426362,9a4d631d8c66114e
+RESULT mode=avx2-batch8 message_bytes=16384 iterations=1685 total_bytes=220856320 samples=7 median_seconds=0.145244191 min_seconds=0.143218026 median_mib_per_s=1450.144054 median_ns_per_byte=0.657641 checksum=e1cf9877ac426362 measured_fold=9a4d631d8c66114e
+CSV,avx2-batch8,16384,1685,7,0.145244191,0.143218026,1450.144054,0.657641,e1cf9877ac426362,9a4d631d8c66114e
+SPEEDUP message_bytes=16384 scalar_mib_per_s=183.184826 avx2_mib_per_s=1450.144054 scalar_ns_per_byte=5.206077 avx2_ns_per_byte=0.657641 speedup=7.916289 ns_crosscheck=7.916289
+SPEEDUP_CSV,16384,183.184826,1450.144054,5.206077,0.657641,7.916289
+
+CASE_BEGIN message_bytes=1048576 lanes=8
+WARMUP mode=scalar-batch8 message_bytes=1048576 result=PASS
+WARMUP mode=avx2-batch8 message_bytes=1048576 result=PASS
+CALIBRATION mode=scalar-batch8 message_bytes=1048576 iterations=4 target_seconds=0.140 calibrated_seconds=0.174754764
+CALIBRATION mode=avx2-batch8 message_bytes=1048576 iterations=25 target_seconds=0.140 calibrated_seconds=0.137554895
+SAMPLE_ORDER message_bytes=1048576 sample=1 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=1 iterations=4 total_bytes=33554432 seconds=0.174580829
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=1 iterations=25 total_bytes=209715200 seconds=0.139787716
+SAMPLE_ORDER message_bytes=1048576 sample=2 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=2 iterations=25 total_bytes=209715200 seconds=0.137796336
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=2 iterations=4 total_bytes=33554432 seconds=0.174927316
+SAMPLE_ORDER message_bytes=1048576 sample=3 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=3 iterations=4 total_bytes=33554432 seconds=0.179746217
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=3 iterations=25 total_bytes=209715200 seconds=0.138518176
+SAMPLE_ORDER message_bytes=1048576 sample=4 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=4 iterations=25 total_bytes=209715200 seconds=0.139025126
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=4 iterations=4 total_bytes=33554432 seconds=0.175390320
+SAMPLE_ORDER message_bytes=1048576 sample=5 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=5 iterations=4 total_bytes=33554432 seconds=0.173470539
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=5 iterations=25 total_bytes=209715200 seconds=0.139734746
+SAMPLE_ORDER message_bytes=1048576 sample=6 first=avx2-batch8 second=scalar-batch8
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=6 iterations=25 total_bytes=209715200 seconds=0.138417807
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=6 iterations=4 total_bytes=33554432 seconds=0.175323570
+SAMPLE_ORDER message_bytes=1048576 sample=7 first=scalar-batch8 second=avx2-batch8
+SAMPLE mode=scalar-batch8 message_bytes=1048576 sample=7 iterations=4 total_bytes=33554432 seconds=0.173855449
+SAMPLE mode=avx2-batch8 message_bytes=1048576 sample=7 iterations=25 total_bytes=209715200 seconds=0.141339922
+RESULT mode=scalar-batch8 message_bytes=1048576 iterations=4 total_bytes=33554432 samples=7 median_seconds=0.174927316 min_seconds=0.173470539 median_mib_per_s=182.933122 median_ns_per_byte=5.213240 checksum=86066f7f6dad084f measured_fold=a85718bf1c132937
+CSV,scalar-batch8,1048576,4,7,0.174927316,0.173470539,182.933122,5.213240,86066f7f6dad084f,a85718bf1c132937
+RESULT mode=avx2-batch8 message_bytes=1048576 iterations=25 total_bytes=209715200 samples=7 median_seconds=0.139025126 min_seconds=0.137796336 median_mib_per_s=1438.588878 median_ns_per_byte=0.662923 checksum=86066f7f6dad084f measured_fold=a85718bf1c132937
+CSV,avx2-batch8,1048576,25,7,0.139025126,0.137796336,1438.588878,0.662923,86066f7f6dad084f,a85718bf1c132937
+SPEEDUP message_bytes=1048576 scalar_mib_per_s=182.933122 avx2_mib_per_s=1438.588878 scalar_ns_per_byte=5.213240 avx2_ns_per_byte=0.662923 speedup=7.864015 ns_crosscheck=7.864015
+SPEEDUP_CSV,1048576,182.933122,1438.588878,5.213240,0.662923,7.864015
+
+PASS: all paired benchmark cases completed overall_checksum=1a78ff3430dce75b
+Step result: PASS
+
+[CSV and speedup generation]
+benchmark CSV rows including header: 9
+speedup CSV rows including header: 5
+CSV and speedup validation: PASS
+
+[Final Execution Status]
+Overall Conclusion: PASS
