@@ -1,0 +1,52 @@
+# Build outputs
+/build/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+
+# Test and benchmark executables
+*.exe
+*.out
+/test/*_test
+/test/test_sm3
+/bench/*_bench
+/bench/benchmark_sm3
+
+# Crash dumps, logs, and temporary files
+core
+core.*
+vgcore.*
+*.log
+*.tmp
+*.temp
+*.swp
+*~
+
+# Editor and IDE settings
+/.vscode/
+/.idea/
+/cmake-build-*/
+*.code-workspace
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Local platform metadata
+.DS_Store
+Thumbs.db
+
+# CMake-generated files outside build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile.cmake

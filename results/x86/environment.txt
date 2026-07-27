@@ -1,0 +1,59 @@
+SM3 x86 Platform Environment
+============================
+
+[Collection Time]
+Local time: 2026-07-27T17:12:22+08:00
+UTC time:   2026-07-27T09:12:22+00:00
+
+[Kernel and Architecture]
+uname -a: Linux LAPTOP-4TIHOSVP 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+uname -m: x86_64
+
+[WSL and Linux Distribution]
+WSL detected: yes (WSL2)
+WSL_DISTRO_NAME: Ubuntu-24.04
+--- /etc/os-release ---
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.4 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+--- /proc/version ---
+Linux version 6.6.87.2-microsoft-standard-WSL2 (root@439a258ad544) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+
+[CPU Summary from lscpu]
+Architecture:                         x86_64
+CPU(s):                               20
+Model name:                           13th Gen Intel(R) Core(TM) i7-13700H
+
+[CPU Instruction Set Flags from /proc/cpuinfo]
+avx     : supported
+avx2    : supported
+avx512f : not supported
+
+[Toolchain]
+gcc:  gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+g++:  g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+gcc target: x86_64-linux-gnu
+make: GNU Make 4.3
+git:  git version 2.43.0
+
+[Performance Tool]
+perf installed: no (not in PATH)
+
+[Git Revision]
+Commit: f9d530a440f05b1e944c6972d762dccd8dc8f72d
+
+[Platform Conclusion]
+x86_64 environment: yes
+AVX2 available: yes
+AVX-512F available: no
+Planned x86 SIMD target: AVX2
