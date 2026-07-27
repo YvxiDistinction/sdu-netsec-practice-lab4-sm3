@@ -146,6 +146,23 @@ SM3_BENCH_CPU=4 ./scripts/run_generic_benchmark.sh
 
 当前已完成 AVX2 八路等长消息实现的正确性验证和配对性能测试；AVX-512、ARM64 和 NEON 尚未实现。
 
+## ARM64 远程执行准备
+
+WSL 是本项目唯一的源码开发端，GitHub 用于提交后的代码同步；鲲鹏 920 仅作为 ARM64 编译和运行节点。远程主机信息通过环境变量提供，不写入 Git 跟踪文件：
+
+```bash
+export SM3_ARM64_HOST=<SSH 主机名或配置别名>
+export SM3_ARM64_REPO=<可选的远程仓库绝对路径>
+export SM3_ARM64_BRANCH=<可选分支，默认为 main>
+./scripts/run_remote_arm64_environment.sh
+```
+
+`SM3_ARM64_REPO` 未设置时，远程 shell 使用 `$HOME/work/sdu-netsec-practice-lab4-sm3`。占位配置示例位于 `scripts/arm64_remote.env.example`；本地真实配置可放在已忽略的 `.env.arm64` 中，但脚本不会自动读取该文件。
+
+远程脚本要求本地工作区干净且本地 HEAD 已同步到 `origin/<branch>`。它在鲲鹏上检查远程仓库没有修改后，仅使用 `fetch`、分支切换和 `pull --ff-only` 同步代码，校验本地与远程 commit 完全一致，再于仓库外的临时目录运行平台检查并通过 SCP 取回结果。SSH 使用系统默认的主机密钥验证和认证配置。
+
+本阶段只准备并在 WSL 上静态验证脚本，尚未连接鲲鹏或采集真实的 `results/arm64/environment.txt`。ARM64 通用实现与 NEON 优化均尚未实现。
+
 ## x86 平台检查
 
 在项目根目录执行：
