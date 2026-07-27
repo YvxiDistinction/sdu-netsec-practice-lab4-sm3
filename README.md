@@ -2,7 +2,7 @@
 
 ## 实验目标
 
-本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线和自动化正确性测试，尚未实现 SIMD 优化。
+本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线、自动化正确性测试和可重复性能基线，尚未实现 SIMD 优化。
 
 计划平台：
 
@@ -24,7 +24,7 @@ results/arm64/    ARM64 实验结果
 report/figures/   报告插图
 ```
 
-公共头文件、通用 C 实现和正确性测试已经加入工程；仍为空的平台目录使用 `.gitkeep` 保留。
+公共头文件、通用 C 实现、正确性测试和性能基线已经加入工程；仍为空的平台目录使用 `.gitkeep` 保留。
 
 ## 通用 C 基线
 
@@ -64,7 +64,39 @@ make clean
 
 测试还覆盖一次性与流式 API 一致性、多种分块方式、0、1、55、56、63、64、65、127、128、129 字节长度边界，以及 final 输出缓冲区边界。
 
-当前阶段未实现 AVX2、AVX-512、ARM64 或 NEON，也未进行性能测试。
+## 通用 C 性能基线
+
+通用 benchmark 包含两种模式：
+
+- `single`：每次迭代对一条消息调用一次 `sm3_hash`；
+- `scalar-batch8`：每次迭代顺序处理 8 条长度相同、内容不同的消息，用作后续八路实现的标量对照。它不是 SIMD 或并行实现。
+
+构建和直接运行：
+
+```bash
+make bench-generic
+make run-bench-generic
+```
+
+完整记录脚本会先运行正确性测试、重新编译 benchmark、检查二进制指令，再运行 benchmark 并生成 TXT 和 CSV：
+
+```bash
+./scripts/run_generic_benchmark.sh
+SM3_BENCH_CPU=4 ./scripts/run_generic_benchmark.sh
+```
+
+如果 `taskset` 可用，脚本默认绑定逻辑 CPU 0；可以通过 `SM3_BENCH_CPU` 选择其他逻辑 CPU。如果不能绑核，脚本会如实记录并继续运行。
+
+每个案例使用确定性消息、预热、自适应迭代和 7 个独立样本，报告中位耗时、最小耗时、中位 MiB/s（1 MiB = 1024×1024 字节）、中位 ns/byte 和可重复 checksum。计时区间只包含顺序哈希调用，摘要在计时后进行校验。
+
+结果文件：
+
+- `results/x86/generic_benchmark.txt`：环境、命令、原始输出和指令检查；
+- `results/x86/generic_benchmark.csv`：适合后续制表或绘图的数据。
+
+当前正式基线默认绑定逻辑 CPU 0。后续 AVX2 必须使用同一逻辑 CPU、同一脚本和尽量相同的测试条件，不应在 generic 与 AVX2 测试之间随意更换 CPU。Intel Core i7-13700H 属于混合核心架构，但 WSL 提供的拓扑与频率字段不一定能够可靠区分 P-core 和 E-core；本次 `lscpu -e` 的 MAXMHZ、MINMHZ 字段不可用。WSL、后台负载和动态频率仍会影响结果，因此数据只用于本机同平台版本间对比，不用于直接比较鲲鹏与 x86 的绝对性能。
+
+当前阶段仍未实现 AVX2、AVX-512、ARM64 或 NEON。
 
 ## x86 平台检查
 
