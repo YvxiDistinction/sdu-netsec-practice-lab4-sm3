@@ -1,0 +1,81 @@
+Generic SM3 Correctness Test Record
+===================================
+
+[Environment]
+Time: 2026-07-27T17:53:18+08:00
+uname -m: x86_64
+GCC: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Git commit: dafe1aebf61b6e5dae34b25deef420b11a8dc6c2
+Git status --short:
+ M README.md
+ D include/.gitkeep
+ D src/common/.gitkeep
+ D test/.gitkeep
+?? Makefile
+?? include/sm3.h
+?? results/x86/.generic_correctness.CsG3Be
+?? results/x86/generic_correctness.txt
+?? scripts/run_generic_tests.sh
+?? src/common/sm3.c
+?? test/sm3_test.c
+
+[Clean build tree]
+Command: make clean
+rm -rf -- build
+Step result: PASS
+
+[Generic correctness tests]
+Command: make test-generic
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 src/common/sm3.c test/sm3_test.c -o build/generic/sm3_test
+./build/generic/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[ASan and UBSan correctness tests]
+Command: make test-generic-sanitize
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined src/common/sm3.c test/sm3_test.c \
+	-fsanitize=address,undefined -o build/generic-sanitize/sm3_test
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build/generic-sanitize/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[Overall Conclusion]
+PASS: generic SM3 tests and sanitizer tests completed successfully.
