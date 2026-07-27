@@ -1,0 +1,120 @@
+SM3 AVX2 eight-lane correctness record
+
+=== Environment ===
+Current time: 2026-07-27T20:07:35+08:00
+uname -a: Linux LAPTOP-4TIHOSVP 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+uname -m: x86_64
+CPU model: 13th Gen Intel(R) Core(TM) i7-13700H
+GCC version: 13.3.0
+Git commit: bbcd076d3f2c871edbc0663cedec5afa565e7870
+Git status --short:
+ M Makefile
+ M README.md
+?? include/sm3_avx2.h
+?? results/x86/avx2_correctness.txt
+?? scripts/run_avx2_tests.sh
+?? src/x86/sm3_avx2.c
+?? test/sm3_avx2_test.c
+CPU AVX2 support detected: yes
+
+=== Generic correctness tests rebuilt from source ===
+Command: make -B test-generic
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 src/common/sm3.c test/sm3_test.c -o build/generic/sm3_test
+./build/generic/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Result: PASS
+Generic correctness tests: PASS
+
+=== AVX2 correctness tests rebuilt from source ===
+Command: make -B test-avx2
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c src/common/sm3.c -o build/avx2/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -mavx2 -c src/x86/sm3_avx2.c -o build/avx2/sm3_avx2.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c test/sm3_avx2_test.c -o build/avx2/sm3_avx2_test.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 build/avx2/sm3.o build/avx2/sm3_avx2.o build/avx2/sm3_avx2_test.o -o build/avx2/sm3_avx2_test
+./build/avx2/sm3_avx2_test
+PASS: standard vector: empty
+PASS: standard vector: abc
+PASS: different messages: 3 bytes
+PASS: different messages: 64 bytes
+PASS: scalar equivalence: 0 bytes
+PASS: scalar equivalence: 1 bytes
+PASS: scalar equivalence: 55 bytes
+PASS: scalar equivalence: 56 bytes
+PASS: scalar equivalence: 63 bytes
+PASS: scalar equivalence: 64 bytes
+PASS: scalar equivalence: 65 bytes
+PASS: scalar equivalence: 127 bytes
+PASS: scalar equivalence: 128 bytes
+PASS: scalar equivalence: 129 bytes
+PASS: scalar equivalence: 1024 bytes
+PASS: scalar equivalence: 16384 bytes
+PASS: digest output canaries
+PASS: invalid parameters rejected
+Overall: PASS
+Result: PASS
+AVX2 correctness tests: PASS
+
+=== AVX2 ASan and UBSan tests rebuilt from source ===
+Command: make -B test-avx2-sanitize
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -c src/common/sm3.c -o build/avx2-sanitize/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -mavx2 -c src/x86/sm3_avx2.c -o build/avx2-sanitize/sm3_avx2.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -c test/sm3_avx2_test.c -o build/avx2-sanitize/sm3_avx2_test.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined build/avx2-sanitize/sm3.o build/avx2-sanitize/sm3_avx2.o build/avx2-sanitize/sm3_avx2_test.o \
+	-fsanitize=address,undefined -o build/avx2-sanitize/sm3_avx2_test
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build/avx2-sanitize/sm3_avx2_test
+PASS: standard vector: empty
+PASS: standard vector: abc
+PASS: different messages: 3 bytes
+PASS: different messages: 64 bytes
+PASS: scalar equivalence: 0 bytes
+PASS: scalar equivalence: 1 bytes
+PASS: scalar equivalence: 55 bytes
+PASS: scalar equivalence: 56 bytes
+PASS: scalar equivalence: 63 bytes
+PASS: scalar equivalence: 64 bytes
+PASS: scalar equivalence: 65 bytes
+PASS: scalar equivalence: 127 bytes
+PASS: scalar equivalence: 128 bytes
+PASS: scalar equivalence: 129 bytes
+PASS: scalar equivalence: 1024 bytes
+PASS: scalar equivalence: 16384 bytes
+PASS: digest output canaries
+PASS: invalid parameters rejected
+Overall: PASS
+Result: PASS
+AVX2 sanitizer tests: PASS
+
+=== AVX2 routine instruction inspection ===
+Command: objdump -d -M intel --disassemble=sm3_hash8_avx2 build/avx2/sm3_avx2.o
+Command: nm -C build/avx2/sm3_avx2.o
+AVX2 compression core symbol: sm3_compress8
+Command: objdump -d -M intel --disassemble=sm3_compress8 build/avx2/sm3_avx2.o
+YMM registers detected in AVX2 routine: yes
+Explicit AVX2 integer instructions detected: yes
+General-purpose registers detected in AVX2 routine: yes
+ZMM/AVX-512 detected: no
+Disassembly checks: PASS
+
+=== Overall Conclusion ===
+Overall Conclusion: PASS
+PASS: generic regression, AVX2 correctness, sanitizers, and instruction inspection passed.

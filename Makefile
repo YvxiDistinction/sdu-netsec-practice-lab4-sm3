@@ -4,8 +4,11 @@ WARNING_FLAGS := -Wall -Wextra -Wpedantic -Wshadow -Wconversion
 C_STANDARD := -std=c11
 GENERIC_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
 BENCHMARK_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O3
+AVX2_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
+AVX2_OBJECT_CFLAGS := $(AVX2_CFLAGS) -mavx2
 SANITIZER_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O1 -g3 \
 	-fno-omit-frame-pointer -fsanitize=address,undefined
+AVX2_SANITIZER_OBJECT_CFLAGS := $(SANITIZER_CFLAGS) -mavx2
 SANITIZER_LDFLAGS := -fsanitize=address,undefined
 
 SOURCES := src/common/sm3.c test/sm3_test.c
@@ -14,9 +17,16 @@ HEADERS := include/sm3.h
 GENERIC_TEST := build/generic/sm3_test
 SANITIZER_TEST := build/generic-sanitize/sm3_test
 GENERIC_BENCH := build/generic/sm3_bench
+AVX2_TEST := build/avx2/sm3_avx2_test
+AVX2_OBJECTS := build/avx2/sm3.o build/avx2/sm3_avx2.o \
+	build/avx2/sm3_avx2_test.o
+AVX2_SANITIZER_TEST := build/avx2-sanitize/sm3_avx2_test
+AVX2_SANITIZER_OBJECTS := build/avx2-sanitize/sm3.o \
+	build/avx2-sanitize/sm3_avx2.o \
+	build/avx2-sanitize/sm3_avx2_test.o
 
 .PHONY: generic test-generic test-generic-sanitize bench-generic \
-	run-bench-generic clean
+	run-bench-generic avx2 test-avx2 test-avx2-sanitize clean
 
 generic: $(GENERIC_TEST)
 
@@ -33,6 +43,16 @@ bench-generic: $(GENERIC_BENCH)
 run-bench-generic: $(GENERIC_BENCH)
 	./$(GENERIC_BENCH)
 
+avx2: $(AVX2_TEST)
+
+test-avx2: $(AVX2_TEST)
+	./$(AVX2_TEST)
+
+test-avx2-sanitize: $(AVX2_SANITIZER_TEST)
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+	./$(AVX2_SANITIZER_TEST)
+
 $(GENERIC_TEST): $(SOURCES) $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(GENERIC_CFLAGS) $(SOURCES) -o $@
@@ -45,6 +65,40 @@ $(SANITIZER_TEST): $(SOURCES) $(HEADERS)
 $(GENERIC_BENCH): $(BENCHMARK_SOURCES) $(HEADERS)
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(BENCHMARK_CFLAGS) $(BENCHMARK_SOURCES) -o $@
+
+$(AVX2_TEST): $(AVX2_OBJECTS)
+	$(CC) $(AVX2_CFLAGS) $(AVX2_OBJECTS) -o $@
+
+build/avx2/sm3.o: src/common/sm3.c include/sm3.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(AVX2_CFLAGS) -c $< -o $@
+
+build/avx2/sm3_avx2.o: src/x86/sm3_avx2.c include/sm3.h include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(AVX2_OBJECT_CFLAGS) -c $< -o $@
+
+build/avx2/sm3_avx2_test.o: test/sm3_avx2_test.c include/sm3.h \
+	include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(AVX2_CFLAGS) -c $< -o $@
+
+$(AVX2_SANITIZER_TEST): $(AVX2_SANITIZER_OBJECTS)
+	$(CC) $(SANITIZER_CFLAGS) $(AVX2_SANITIZER_OBJECTS) \
+		$(SANITIZER_LDFLAGS) -o $@
+
+build/avx2-sanitize/sm3.o: src/common/sm3.c include/sm3.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(SANITIZER_CFLAGS) -c $< -o $@
+
+build/avx2-sanitize/sm3_avx2.o: src/x86/sm3_avx2.c include/sm3.h \
+	include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(AVX2_SANITIZER_OBJECT_CFLAGS) -c $< -o $@
+
+build/avx2-sanitize/sm3_avx2_test.o: test/sm3_avx2_test.c include/sm3.h \
+	include/sm3_avx2.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(SANITIZER_CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf -- build
