@@ -1,0 +1,85 @@
+SM3 ARM64 Generic Correctness Test Record
+=========================================
+
+[Environment]
+Local time: 2026-07-28T09:55:17+00:00
+UTC time: 2026-07-28T09:55:17+00:00
+uname -a: Linux xfusion 5.15.0-143-generic #153-Ubuntu SMP Fri Jun 13 19:13:07 UTC 2025 aarch64 aarch64 aarch64 GNU/Linux
+uname -m: aarch64
+Execution user: wyxin
+CPU model: Kunpeng-920
+CPU Features: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma dcpop asimddp asimdfhm ssbs
+aarch64 check: PASS
+asimd available: yes
+GCC: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+gcc -dumpmachine: aarch64-linux-gnu
+Make: GNU Make 4.3
+Git commit: fa2bee0806b5d08f2674809fa7b9a75096450dcb
+Git status --short:
+(clean)
+
+[Clean build tree]
+Command: make clean
+rm -rf -- build
+Step result: PASS
+
+[Generic correctness tests]
+Command: make test-generic
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 src/common/sm3.c test/sm3_test.c -o build/generic/sm3_test
+./build/generic/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[ASan and UBSan correctness tests]
+Command: make test-generic-sanitize
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined src/common/sm3.c test/sm3_test.c \
+	-fsanitize=address,undefined -o build/generic-sanitize/sm3_test
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build/generic-sanitize/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[Step Exit Status]
+Clean build exit status: 0
+Generic test exit status: 0
+Sanitizer test exit status: 0
+
+[Overall Conclusion]
+PASS: ARM64 generic SM3 and sanitizer tests completed successfully.
