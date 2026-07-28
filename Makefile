@@ -7,9 +7,12 @@ BENCHMARK_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O3
 AVX2_BENCHMARK_OBJECT_CFLAGS := $(BENCHMARK_CFLAGS) -mavx2
 AVX2_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
 AVX2_OBJECT_CFLAGS := $(AVX2_CFLAGS) -mavx2
+NEON_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O2
+NEON_OBJECT_CFLAGS := $(NEON_CFLAGS) -march=armv8-a+simd
 SANITIZER_CFLAGS := $(C_STANDARD) $(WARNING_FLAGS) -O1 -g3 \
 	-fno-omit-frame-pointer -fsanitize=address,undefined
 AVX2_SANITIZER_OBJECT_CFLAGS := $(SANITIZER_CFLAGS) -mavx2
+NEON_SANITIZER_OBJECT_CFLAGS := $(SANITIZER_CFLAGS) -march=armv8-a+simd
 SANITIZER_LDFLAGS := -fsanitize=address,undefined
 
 SOURCES := src/common/sm3.c test/sm3_test.c
@@ -28,10 +31,16 @@ AVX2_SANITIZER_OBJECTS := build/avx2-sanitize/sm3.o \
 AVX2_BENCH := build/avx2-bench/sm3_avx2_bench
 AVX2_BENCH_OBJECTS := build/avx2-bench/sm3.o \
 	build/avx2-bench/sm3_avx2.o build/avx2-bench/sm3_avx2_bench.o
+NEON_TEST := build/neon/sm3_neon_test
+NEON_OBJECTS := build/neon/sm3.o build/neon/sm3_neon.o \
+	build/neon/sm3_neon_test.o
+NEON_SANITIZER_TEST := build/neon-sanitize/sm3_neon_test
+NEON_SANITIZER_OBJECTS := build/neon-sanitize/sm3.o \
+	build/neon-sanitize/sm3_neon.o build/neon-sanitize/sm3_neon_test.o
 
 .PHONY: generic test-generic test-generic-sanitize bench-generic \
 	run-bench-generic avx2 test-avx2 test-avx2-sanitize bench-avx2 \
-	run-bench-avx2 clean
+	run-bench-avx2 neon test-neon test-neon-sanitize clean
 
 generic: $(GENERIC_TEST)
 
@@ -62,6 +71,16 @@ bench-avx2: $(AVX2_BENCH)
 
 run-bench-avx2: $(AVX2_BENCH)
 	./$(AVX2_BENCH)
+
+neon: $(NEON_TEST)
+
+test-neon: $(NEON_TEST)
+	./$(NEON_TEST)
+
+test-neon-sanitize: $(NEON_SANITIZER_TEST)
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+	./$(NEON_SANITIZER_TEST)
 
 $(GENERIC_TEST): $(SOURCES) $(HEADERS)
 	@mkdir -p $(dir $@)
@@ -126,6 +145,41 @@ build/avx2-bench/sm3_avx2_bench.o: bench/sm3_avx2_bench.c include/sm3.h \
 	include/sm3_avx2.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(BENCHMARK_CFLAGS) -c $< -o $@
+
+$(NEON_TEST): $(NEON_OBJECTS)
+	$(CC) $(NEON_CFLAGS) $(NEON_OBJECTS) -o $@
+
+build/neon/sm3.o: src/common/sm3.c include/sm3.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(NEON_CFLAGS) -c $< -o $@
+
+build/neon/sm3_neon.o: src/arm64/sm3_neon.c include/sm3.h \
+	include/sm3_neon.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(NEON_OBJECT_CFLAGS) -c $< -o $@
+
+build/neon/sm3_neon_test.o: test/sm3_neon_test.c include/sm3.h \
+	include/sm3_neon.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(NEON_CFLAGS) -c $< -o $@
+
+$(NEON_SANITIZER_TEST): $(NEON_SANITIZER_OBJECTS)
+	$(CC) $(SANITIZER_CFLAGS) $(NEON_SANITIZER_OBJECTS) \
+		$(SANITIZER_LDFLAGS) -o $@
+
+build/neon-sanitize/sm3.o: src/common/sm3.c include/sm3.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(SANITIZER_CFLAGS) -c $< -o $@
+
+build/neon-sanitize/sm3_neon.o: src/arm64/sm3_neon.c include/sm3.h \
+	include/sm3_neon.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(NEON_SANITIZER_OBJECT_CFLAGS) -c $< -o $@
+
+build/neon-sanitize/sm3_neon_test.o: test/sm3_neon_test.c include/sm3.h \
+	include/sm3_neon.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(SANITIZER_CFLAGS) -c $< -o $@
 
 clean:
 	rm -rf -- build
