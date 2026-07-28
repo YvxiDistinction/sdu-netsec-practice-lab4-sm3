@@ -161,7 +161,21 @@ export SM3_ARM64_BRANCH=<可选分支，默认为 main>
 
 远程脚本要求本地工作区干净且本地 HEAD 已同步到 `origin/<branch>`。它在鲲鹏上检查远程仓库没有修改后，仅使用 `fetch`、分支切换和 `pull --ff-only` 同步代码，校验本地与远程 commit 完全一致，再于仓库外的临时目录运行平台检查并通过 SCP 取回结果。SSH 使用系统默认的主机密钥验证和认证配置。
 
-本阶段只准备并在 WSL 上静态验证脚本，尚未连接鲲鹏或采集真实的 `results/arm64/environment.txt`。ARM64 通用实现与 NEON 优化均尚未实现。
+鲲鹏平台环境已经通过该流程完成真实采集，记录位于 `results/arm64/environment.txt`。ARM64 通用正确性验证、NEON 优化和 ARM64 性能测试仍按后续阶段分别进行。
+
+## ARM64 通用正确性验证准备
+
+`scripts/run_arm64_generic_tests.sh` 用于在鲲鹏上从源码执行 `make clean`、`make test-generic` 和 `make test-generic-sanitize`，并将环境、编译命令、普通测试、ASan/UBSan 结果及各步骤退出状态记录到 `generic_correctness.txt`。
+
+提交并推送本阶段脚本后，在 WSL 中设置现有 ARM64 远程环境变量并执行：
+
+```bash
+./scripts/run_remote_arm64_generic_tests.sh
+```
+
+远程编排脚本要求本地 HEAD 已同步到 `origin/<branch>`，通过 fast-forward 方式同步干净的鲲鹏仓库，验证本地与远程 commit 完全一致，再于仓库外的临时目录运行通用正确性脚本并通过 SCP 取回 `results/arm64/generic_correctness.txt`。测试失败时仍会尽可能取回真实失败日志，并以非零状态退出。
+
+当前阶段只完成这两个脚本的 WSL 静态检查，尚未在鲲鹏执行本次通用正确性测试，因此尚未生成 ARM64 正确性结论。NEON 尚未实现，ARM64 性能 benchmark 尚未开始。
 
 ## x86 平台检查
 
