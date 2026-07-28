@@ -288,6 +288,6 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    puts("Overall: PASS");
+    puts("PASS: all NEON SM3 correctness tests");
     return EXIT_SUCCESS;
 }
