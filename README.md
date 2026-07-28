@@ -175,7 +175,23 @@ export SM3_ARM64_BRANCH=<可选分支，默认为 main>
 
 远程编排脚本要求本地 HEAD 已同步到 `origin/<branch>`，通过 fast-forward 方式同步干净的鲲鹏仓库，验证本地与远程 commit 完全一致，再于仓库外的临时目录运行通用正确性脚本并通过 SCP 取回 `results/arm64/generic_correctness.txt`。测试失败时仍会尽可能取回真实失败日志，并以非零状态退出。
 
-当前阶段只完成这两个脚本的 WSL 静态检查，尚未在鲲鹏执行本次通用正确性测试，因此尚未生成 ARM64 正确性结论。NEON 尚未实现，ARM64 性能 benchmark 尚未开始。
+鲲鹏通用 C 正确性测试和 ASan/UBSan 已通过该流程完成真实验证，记录位于 `results/arm64/generic_correctness.txt`。NEON 尚未实现，ARM64 性能 benchmark 尚未开始。
+
+## ARM64 通用 C 性能基线准备
+
+`scripts/run_arm64_generic_benchmark.sh` 用于在鲲鹏上先验证通用 C 正确性，再以现有严格警告和 `-O3` 从源码重建通用 benchmark。脚本要求 `taskset` 能把进程固定到指定的在线逻辑 CPU，默认使用 CPU 0，也可以通过 `SM3_BENCH_CPU` 覆盖。
+
+提交并推送本阶段脚本后，在 WSL 中设置现有 ARM64 远程环境变量并执行：
+
+```bash
+SM3_BENCH_CPU=0 ./scripts/run_remote_arm64_generic_benchmark.sh
+```
+
+`scripts/run_remote_arm64_generic_benchmark.sh` 通过 fast-forward 同步干净的鲲鹏仓库，验证本地与远程 commit 一致，在仓库外运行 benchmark，并取回 `results/arm64/generic_benchmark.txt` 和 `results/arm64/generic_benchmark.csv`。后续 NEON 实现必须在同一逻辑 CPU 和尽量相同条件下测量。
+
+现有 `scalar-batch8` 只是八条消息依次调用通用 `sm3_hash` 的标量吞吐记录，不是未来 NEON 四路实现的公平对照。NEON 阶段将另行建立 `scalar-batch4` 与 `neon-batch4` 的配对 benchmark。
+
+当前阶段只完成远程 benchmark 脚本的 WSL 静态检查，尚未在鲲鹏运行性能测试或生成 ARM64 性能结果。NEON 尚未实现。
 
 ## x86 平台检查
 
