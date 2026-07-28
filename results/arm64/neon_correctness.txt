@@ -1,0 +1,135 @@
+SM3 ARM64 NEON Four-Lane Correctness Record
+============================================
+
+[Environment]
+Local time: 2026-07-28T12:15:33+00:00
+UTC time: 2026-07-28T12:15:33+00:00
+uname -a: Linux xfusion 5.15.0-143-generic #153-Ubuntu SMP Fri Jun 13 19:13:07 UTC 2025 aarch64 aarch64 aarch64 GNU/Linux
+uname -m: aarch64
+Execution user: wyxin
+CPU model: Kunpeng-920
+CPU Features: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma dcpop asimddp asimdfhm ssbs
+aarch64 check: PASS
+asimd available: yes
+GCC: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+gcc -dumpmachine: aarch64-linux-gnu
+Make: GNU Make 4.3
+Git commit: c8d7c0c1217c114c6bbd953673619909ad5ff0db
+Git status --short:
+(clean)
+
+[Clean build tree]
+Command: make clean
+rm -rf -- build
+Step result: PASS
+
+[Generic correctness tests rebuilt from source]
+Command: make -B test-generic
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 src/common/sm3.c test/sm3_test.c -o build/generic/sm3_test
+./build/generic/sm3_test
+PASS: standard vector: empty message
+PASS: standard vector: "abc"
+PASS: standard vector: "abcd" repeated 16 times
+PASS: streaming: empty message
+PASS: streaming: "abc" as 1+1+1 bytes
+PASS: streaming: 64-byte vector with mixed chunks
+PASS: streaming: 64-byte vector as 31+1+32 bytes
+PASS: boundary length 0: one-shot/bytewise/patterned
+PASS: boundary length 1: one-shot/bytewise/patterned
+PASS: boundary length 55: one-shot/bytewise/patterned
+PASS: boundary length 56: one-shot/bytewise/patterned
+PASS: boundary length 63: one-shot/bytewise/patterned
+PASS: boundary length 64: one-shot/bytewise/patterned
+PASS: boundary length 65: one-shot/bytewise/patterned
+PASS: boundary length 127: one-shot/bytewise/patterned
+PASS: boundary length 128: one-shot/bytewise/patterned
+PASS: boundary length 129: one-shot/bytewise/patterned
+PASS: final output stays within 32-byte buffer
+PASS: all generic SM3 correctness tests
+Step result: PASS
+
+[NEON correctness tests rebuilt from source]
+Command: make -B test-neon
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c src/common/sm3.c -o build/neon/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -march=armv8-a+simd -c src/arm64/sm3_neon.c -o build/neon/sm3_neon.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -c test/sm3_neon_test.c -o build/neon/sm3_neon_test.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 build/neon/sm3.o build/neon/sm3_neon.o build/neon/sm3_neon_test.o -o build/neon/sm3_neon_test
+./build/neon/sm3_neon_test
+PASS: standard vector: four empty messages
+PASS: standard vector: four "abc" messages
+PASS: standard vector: four 64-byte messages
+PASS: lane mapping: four different 3-byte messages
+PASS: lane mapping: four different 64-byte messages
+PASS: scalar equivalence: 0 bytes
+PASS: scalar equivalence: 1 bytes
+PASS: scalar equivalence: 55 bytes
+PASS: scalar equivalence: 56 bytes
+PASS: scalar equivalence: 63 bytes
+PASS: scalar equivalence: 64 bytes
+PASS: scalar equivalence: 65 bytes
+PASS: scalar equivalence: 127 bytes
+PASS: scalar equivalence: 128 bytes
+PASS: scalar equivalence: 129 bytes
+PASS: scalar equivalence: 1024 bytes
+PASS: scalar equivalence: 16384 bytes
+PASS: digest output canaries
+PASS: invalid parameters rejected
+PASS: zero length permits NULL lane pointers
+PASS: all NEON SM3 correctness tests
+Step result: PASS
+
+[NEON ASan and UBSan tests rebuilt from source]
+Command: make -B test-neon-sanitize
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -c src/common/sm3.c -o build/neon-sanitize/sm3.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -march=armv8-a+simd -c src/arm64/sm3_neon.c -o build/neon-sanitize/sm3_neon.o
+gcc -Iinclude -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -c test/sm3_neon_test.c -o build/neon-sanitize/sm3_neon_test.o
+gcc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined build/neon-sanitize/sm3.o build/neon-sanitize/sm3_neon.o build/neon-sanitize/sm3_neon_test.o \
+	-fsanitize=address,undefined -o build/neon-sanitize/sm3_neon_test
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+./build/neon-sanitize/sm3_neon_test
+PASS: standard vector: four empty messages
+PASS: standard vector: four "abc" messages
+PASS: standard vector: four 64-byte messages
+PASS: lane mapping: four different 3-byte messages
+PASS: lane mapping: four different 64-byte messages
+PASS: scalar equivalence: 0 bytes
+PASS: scalar equivalence: 1 bytes
+PASS: scalar equivalence: 55 bytes
+PASS: scalar equivalence: 56 bytes
+PASS: scalar equivalence: 63 bytes
+PASS: scalar equivalence: 64 bytes
+PASS: scalar equivalence: 65 bytes
+PASS: scalar equivalence: 127 bytes
+PASS: scalar equivalence: 128 bytes
+PASS: scalar equivalence: 129 bytes
+PASS: scalar equivalence: 1024 bytes
+PASS: scalar equivalence: 16384 bytes
+PASS: digest output canaries
+PASS: invalid parameters rejected
+PASS: zero length permits NULL lane pointers
+PASS: all NEON SM3 correctness tests
+Step result: PASS
+
+[NEON compression core instruction inspection]
+Command: nm -C build/neon/sm3_neon.o
+NEON compression core symbol: sm3_compress4_neon
+Command: objdump -d --disassemble=sm3_compress4_neon build/neon/sm3_neon.o
+V/Q registers detected in NEON compression core: yes
+ASIMD integer instructions detected in NEON compression core: yes
+General-purpose registers detected in NEON compression core: yes
+SVE Z registers detected in NEON compression core: no
+x86 YMM/ZMM registers detected in NEON compression core: no
+ARM SM3 extension instructions detected: no
+Disassembly checks: PASS
+
+[Step Exit Status]
+Clean build exit status: 0
+Generic test exit status: 0
+NEON test exit status: 0
+NEON sanitizer exit status: 0
+Disassembly exit status: 0
+
+[Overall Conclusion]
+Overall Conclusion: PASS
+PASS: generic regression, NEON correctness, sanitizers, and instruction inspection passed.
