@@ -2,12 +2,12 @@
 
 ## 实验目标
 
-本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线、自动化正确性测试、可重复性能基线、x86 AVX2 八消息并行版本，以及待鲲鹏验证的 ARM64 NEON 四消息并行版本。
+本项目用于逐步完成 SM3 软件实现，以及基于 SIMD 寄存器和通用寄存器混合的优化实验。目前已经实现平台无关的通用 C 基线、自动化正确性测试、可重复性能基线、x86 AVX2 八消息并行版本，以及 ARM64 NEON 四消息并行版本。
 
 计划平台：
 
 - x86：Windows WSL2（Ubuntu），采用 AVX2；当前已完成八消息并行版本的正确性验证和配对性能测试。
-- ARM64：鲲鹏 920；NEON 四路源码和远程正确性工作流已准备，尚未在该平台验证。
+- ARM64：鲲鹏 920；NEON 四路普通测试、ASan/UBSan 和限定核心反汇编检查已经通过，配对性能工作流正在准备。
 
 ## 工程目录
 
@@ -110,7 +110,7 @@ CPU 0 上第二次完整运行的正式结果：
 - `results/x86/avx2_benchmark.csv`：两种批量模式的中位性能；
 - `results/x86/avx2_speedup.csv`：四个长度的配对 speedup。
 
-两次相同 CPU 运行的 checksum 和 measured fold 完全一致，8 个吞吐量结果的相对差异均未超过 2.5%。WSL、后台负载、动态频率及混合核心调度仍会影响结果；这些数据仅用于本机相同条件下的实现比较，不用于直接比较 x86 与鲲鹏的绝对性能。ARM64 NEON 源码已准备，但尚未在鲲鹏验证。
+两次相同 CPU 运行的 checksum 和 measured fold 完全一致，8 个吞吐量结果的相对差异均未超过 2.5%。WSL、后台负载、动态频率及混合核心调度仍会影响结果；这些数据仅用于本机相同条件下的实现比较，不用于直接比较 x86 与鲲鹏的绝对性能。ARM64 NEON 四路实现已在鲲鹏通过正确性验证，但尚未运行配对性能测试。
 
 ## 通用 C 性能基线
 
@@ -144,7 +144,7 @@ SM3_BENCH_CPU=4 ./scripts/run_generic_benchmark.sh
 
 当前正式基线默认绑定逻辑 CPU 0。后续 AVX2 必须使用同一逻辑 CPU、同一脚本和尽量相同的测试条件，不应在 generic 与 AVX2 测试之间随意更换 CPU。Intel Core i7-13700H 属于混合核心架构，但 WSL 提供的拓扑与频率字段不一定能够可靠区分 P-core 和 E-core；本次 `lscpu -e` 的 MAXMHZ、MINMHZ 字段不可用。WSL、后台负载和动态频率仍会影响结果，因此数据只用于本机同平台版本间对比，不用于直接比较鲲鹏与 x86 的绝对性能。
 
-当前已完成 AVX2 八路等长消息实现的正确性验证和配对性能测试；未实现 AVX-512。ARM64 NEON 四路源码已准备，但尚未完成鲲鹏正确性验证。
+当前已完成 AVX2 八路等长消息实现的正确性验证和配对性能测试；未实现 AVX-512。ARM64 NEON 四路实现已完成鲲鹏正确性验证，但尚未运行配对性能测试。
 
 ## ARM64 远程执行准备
 
@@ -161,7 +161,7 @@ export SM3_ARM64_BRANCH=<可选分支，默认为 main>
 
 远程脚本要求本地工作区干净且本地 HEAD 已同步到 `origin/<branch>`。它在鲲鹏上检查远程仓库没有修改后，仅使用 `fetch`、分支切换和 `pull --ff-only` 同步代码，校验本地与远程 commit 完全一致，再于仓库外的临时目录运行平台检查并通过 SCP 取回结果。SSH 使用系统默认的主机密钥验证和认证配置。
 
-鲲鹏平台环境已经通过该流程完成真实采集，记录位于 `results/arm64/environment.txt`。ARM64 通用正确性验证和通用性能基线也已完成；NEON 正确性仍待后续远程验证。
+鲲鹏平台环境、ARM64 通用正确性验证、通用性能基线和 NEON 正确性验证均已完成；相应真实记录位于 `results/arm64/`。
 
 ## ARM64 通用正确性验证准备
 
@@ -175,7 +175,7 @@ export SM3_ARM64_BRANCH=<可选分支，默认为 main>
 
 远程编排脚本要求本地 HEAD 已同步到 `origin/<branch>`，通过 fast-forward 方式同步干净的鲲鹏仓库，验证本地与远程 commit 完全一致，再于仓库外的临时目录运行通用正确性脚本并通过 SCP 取回 `results/arm64/generic_correctness.txt`。测试失败时仍会尽可能取回真实失败日志，并以非零状态退出。
 
-鲲鹏通用 C 正确性测试和 ASan/UBSan 已通过该流程完成真实验证，记录位于 `results/arm64/generic_correctness.txt`。ARM64 通用性能基线也已完成；NEON 源码尚未在鲲鹏验证。
+鲲鹏通用 C 正确性测试和 ASan/UBSan 已通过该流程完成真实验证，记录位于 `results/arm64/generic_correctness.txt`。ARM64 通用性能基线和 NEON 正确性验证也已完成。
 
 ## ARM64 通用 C 性能基线准备
 
@@ -191,7 +191,7 @@ SM3_BENCH_CPU=0 ./scripts/run_remote_arm64_generic_benchmark.sh
 
 现有 `scalar-batch8` 只是八条消息依次调用通用 `sm3_hash` 的标量吞吐记录，不是未来 NEON 四路实现的公平对照。NEON 阶段将另行建立 `scalar-batch4` 与 `neon-batch4` 的配对 benchmark。
 
-鲲鹏通用 C benchmark 已真实运行，结果位于 `results/arm64/generic_benchmark.txt` 和 `results/arm64/generic_benchmark.csv`。NEON 四路源码与正确性工作流已准备，但尚未在鲲鹏验证，也尚未进行 `scalar-batch4` 与 `neon-batch4` 配对性能测试。
+鲲鹏通用 C benchmark 已真实运行，结果位于 `results/arm64/generic_benchmark.txt` 和 `results/arm64/generic_benchmark.csv`。NEON 四路正确性已经在鲲鹏验证，但尚未进行 `scalar-batch4` 与 `neon-batch4` 配对性能测试。
 
 ## ARM64 NEON 四路实现与正确性工作流
 
@@ -224,7 +224,34 @@ make test-neon-sanitize
 ./scripts/run_remote_arm64_neon_tests.sh
 ```
 
-远程工作流会验证本地、origin 与鲲鹏 commit 一致，在仓库外的临时结果目录运行普通及 sanitizer 测试，并把反汇编证据限定在 NEON 压缩核心。当前阶段只完成实现和脚本准备，尚未在鲲鹏运行 NEON 正确性测试，因此没有 `results/arm64/neon_correctness.txt`，也没有 NEON 性能数据或加速比。后续公平性能比较必须使用同一逻辑 CPU 上的 `scalar-batch4` 与 `neon-batch4`。
+远程工作流会验证本地、origin 与鲲鹏 commit 一致，在仓库外的临时结果目录运行普通及 sanitizer 测试，并把反汇编证据限定在 NEON 压缩核心。普通测试、ASan/UBSan 和反汇编检查已在鲲鹏通过，真实记录位于 `results/arm64/neon_correctness.txt`。
+
+## ARM64 NEON 四路配对性能工作流准备
+
+配对 benchmark 在同一进程中使用完全相同的四条确定性等长消息：`scalar-batch4` 每次迭代顺序调用四次 `sm3_hash`，`neon-batch4` 每次迭代调用一次 `sm3_hash4_neon`。两种模式每次迭代都处理 `4 × message_bytes` 字节，因此正式加速比只定义为：
+
+```text
+speedup = neon-batch4 median MiB/s / scalar-batch4 median MiB/s
+```
+
+也会使用 `scalar ns/byte ÷ NEON ns/byte` 交叉验证。该指标比较四条独立消息的批处理吞吐量，不代表单消息延迟获得相同加速。
+
+在 aarch64 平台构建或直接运行：
+
+```bash
+make bench-neon
+make run-bench-neon
+```
+
+提交并推送本阶段代码后，从 WSL 发起正式远程运行：
+
+```bash
+SM3_BENCH_CPU=0 ./scripts/run_remote_arm64_neon_benchmark.sh
+```
+
+正式实验默认并继续使用逻辑 CPU 0。记录脚本会先运行通用和 NEON 正确性前置测试，以 `-O3` 强制重建 benchmark，校验编译参数隔离与 `sm3_compress4_neon` 限定反汇编，再绑核运行 7 个交替顺序样本。计划生成 `results/arm64/neon_benchmark.txt`、`results/arm64/neon_benchmark.csv` 和 `results/arm64/neon_speedup.csv`。
+
+当前阶段只准备 benchmark 源码和远程工作流，尚未运行鲲鹏 NEON 性能测试，也未生成上述性能结果或任何 NEON 加速比。未来结果仅用于同一鲲鹏平台、同一 CPU 和相近条件下比较标量与 NEON 实现，不应与 WSL x86 的绝对吞吐量直接比较。
 
 ## x86 平台检查
 
@@ -240,4 +267,4 @@ make test-neon-sanitize
 
 当前检测环境为 x86_64，CPU 的 `/proc/cpuinfo` 标志包含 AVX 和 AVX2，但不包含 AVX-512F。因此，本实验后续的 x86 SIMD 优化选择 AVX2，不选择 AVX-512。
 
-本结论描述当前检测到的平台能力；AVX2 八路版本已通过正确性验证和配对性能测试，ARM64 NEON 四路源码尚待鲲鹏验证。
+本结论描述当前检测到的平台能力；AVX2 八路版本已通过正确性验证和配对性能测试，ARM64 NEON 四路版本已通过鲲鹏正确性验证，配对性能测试尚未运行。
