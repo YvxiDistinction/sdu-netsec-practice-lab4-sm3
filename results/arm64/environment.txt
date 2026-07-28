@@ -1,0 +1,103 @@
+SM3 ARM64 Platform Environment
+==============================
+
+[Execution Context]
+Local time: 2026-07-28T09:30:27+00:00
+UTC time: 2026-07-28T09:30:27+00:00
+Execution user: wyxin
+Repository path: /home/wyxin/work/sdu-netsec-practice-lab4-sm3
+Git commit: 40edc43a710b161941c1714a0faa308baa334d40
+Git status --short:
+(clean)
+
+[Kernel and Distribution]
+uname -a: Linux xfusion 5.15.0-143-generic #153-Ubuntu SMP Fri Jun 13 19:13:07 UTC 2025 aarch64 aarch64 aarch64 GNU/Linux
+uname -m: aarch64
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="22.04"
+VERSION="22.04.5 LTS (Jammy Jellyfish)"
+VERSION_CODENAME=jammy
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=jammy
+
+[CPU Summary]
+Architecture:                         aarch64
+CPU op-mode(s):                       64-bit
+Byte Order:                           Little Endian
+CPU(s):                               64
+On-line CPU(s) list:                  0-63
+Vendor ID:                            HiSilicon
+Model name:                           Kunpeng-920
+Model:                                0
+Thread(s) per core:                   1
+Core(s) per socket:                   32
+Socket(s):                            2
+Stepping:                             0x1
+Frequency boost:                      disabled
+CPU max MHz:                          2600.0000
+CPU min MHz:                          200.0000
+BogoMIPS:                             200.00
+Flags:                                fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma dcpop asimddp asimdfhm ssbs
+L1d cache:                            4 MiB (64 instances)
+L1i cache:                            4 MiB (64 instances)
+L2 cache:                             32 MiB (64 instances)
+L3 cache:                             64 MiB (2 instances)
+NUMA node(s):                         2
+NUMA node0 CPU(s):                    0-31
+NUMA node1 CPU(s):                    32-63
+Vulnerability Gather data sampling:   Not affected
+Vulnerability Itlb multihit:          Not affected
+Vulnerability L1tf:                   Not affected
+Vulnerability Mds:                    Not affected
+Vulnerability Meltdown:               Not affected
+Vulnerability Mmio stale data:        Not affected
+Vulnerability Reg file data sampling: Not affected
+Vulnerability Retbleed:               Not affected
+Vulnerability Spec rstack overflow:   Not affected
+Vulnerability Spec store bypass:      Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:             Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:             Not affected
+Vulnerability Srbds:                  Not affected
+Vulnerability Tsx async abort:        Not affected
+
+[CPU Model, Count, and Topology]
+Architecture: aarch64
+CPU op-mode(s): 64-bit
+Byte Order: Little Endian
+CPU(s): 64
+On-line CPU(s) list: 0-63
+Model name: Kunpeng-920
+Thread(s) per core: 1
+Core(s) per socket: 32
+Socket(s): 2
+NUMA node(s): 2
+NUMA node0 CPU(s): 0-31
+NUMA node1 CPU(s): 32-63
+
+[/proc/cpuinfo Features]
+fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma dcpop asimddp asimdfhm ssbs
+Exact asimd token detected: yes
+
+[Toolchain and Utilities]
+gcc: gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+g++: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+gcc -dumpmachine: aarch64-linux-gnu
+make: GNU Make 4.3
+git: git version 2.34.1
+objdump: GNU objdump (GNU Binutils for Ubuntu) 2.38
+taskset available: yes (/usr/bin/taskset)
+taskset version: taskset from util-linux 2.37.2
+perf installed: no
+
+[Platform Conclusion]
+aarch64 environment: yes
+ARM Advanced SIMD/NEON available: yes
+suitable for ARM64 generic tests: yes
+suitable for NEON implementation tests: yes
+Overall platform check: PASS
