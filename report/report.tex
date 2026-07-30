@@ -1,0 +1,648 @@
+\documentclass[UTF8,zihao=-4]{ctexart}
+
+% ==================== 页面与字体：严格继承课程模板 ====================
+\usepackage[
+  a4paper,
+  top=2.55cm,
+  bottom=2.45cm,
+  left=2.60cm,
+  right=2.40cm,
+  headheight=22.5pt,
+  headsep=0.65cm,
+  footskip=1.05cm
+]{geometry}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+
+% ==================== 山大视觉色 ====================
+\definecolor{SDUred}{cmyk}{0.26,1,1,0.28}
+\definecolor{SDUdark}{RGB}{70,70,70}
+\definecolor{SDUlight}{RGB}{247,243,243}
+\definecolor{rulegray}{RGB}{205,205,205}
+\definecolor{codebg}{RGB}{249,247,247}
+
+\hypersetup{
+  unicode=true,
+  hypertexnames=false,
+  colorlinks=true,
+  linkcolor=SDUred,
+  urlcolor=SDUred,
+  citecolor=SDUred,
+  pdfauthor={课程作业 4},
+  pdftitle={SM3 软件实现与优化实验报告},
+  pdfsubject={基于 x86 AVX2 与 ARM64 NEON 的 SIMD/GPR 混合实现}
+}
+\urlstyle{same}
+\Urlmuskip=0mu plus 1mu
+
+% ==================== 正文版式 ====================
+\setcounter{secnumdepth}{3}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{目\quad 录}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.18em}
+\linespread{1.38}
+\setlist[itemize]{leftmargin=2.2em,itemsep=0.25em,topsep=0.45em,parsep=0pt}
+\setlist[enumerate]{leftmargin=2.4em,itemsep=0.25em,topsep=0.45em,parsep=0pt}
+
+% ==================== 标题层级 ====================
+\titleformat{\section}[block]
+  {\heiti\zihao{3}\color{SDUred}}
+  {\raisebox{0.05em}{\rule{3.5pt}{1.05em}}\hspace{0.65em}\thesection}
+  {0.65em}{}
+  [\vspace{0.15em}\color{rulegray}\titlerule]
+\titleformat{name=\section,numberless}[block]
+  {\heiti\zihao{3}\color{SDUred}}
+  {}{0pt}
+  {\raisebox{0.05em}{\rule{3.5pt}{1.05em}}\hspace{0.65em}}
+  [\vspace{0.15em}\color{rulegray}\titlerule]
+\titlespacing*{\section}{0pt}{1.8em}{1.0em}
+
+\titleformat{\subsection}[block]
+  {\heiti\zihao{4}\color{SDUdark}}
+  {\thesubsection}{0.75em}{}
+\titlespacing*{\subsection}{0pt}{1.35em}{0.65em}
+
+\titleformat{\subsubsection}[block]
+  {\heiti\zihao{-4}\color{black}}
+  {\thesubsubsection}{0.75em}{}
+\titlespacing*{\subsubsection}{0pt}{1.05em}{0.45em}
+
+\pretocmd{\section}{\Needspace{5\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{4\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\Needspace{3\baselineskip}}{}{}
+
+% ==================== 页眉页脚 ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\zihao{-5}\color{SDUdark}SM3 软件实现与优化实验报告}
+\fancyhead[R]{\zihao{-5}\color{SDUdark}山东大学网络空间安全学院}
+\fancyfoot[C]{\zihao{-5}\color{SDUdark}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\makeatletter
+\renewcommand{\headrule}{\hbox to\headwidth{\color{SDUred!65}\leaders\hrule height \headrulewidth\hfill}}
+\makeatother
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyhead[L]{\zihao{-5}\color{SDUdark}SM3 软件实现与优化实验报告}
+  \fancyhead[R]{\zihao{-5}\color{SDUdark}山东大学网络空间安全学院}
+  \fancyfoot[C]{\zihao{-5}\color{SDUdark}\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+}
+
+% ==================== 表格、图注与代码 ====================
+\setlength{\LTpre}{0.8em}
+\setlength{\LTpost}{0.8em}
+\setlength{\tabcolsep}{3.3pt}
+\renewcommand{\arraystretch}{1.35}
+\arrayrulecolor{SDUred!35}
+\captionsetup{
+  font=small,
+  labelfont={bf,color=SDUred},
+  textfont={color=SDUdark},
+  labelsep=quad,
+  justification=centering,
+  skip=6pt
+}
+\AtBeginEnvironment{longtable}{\small}
+
+\lstset{
+  basicstyle=\ttfamily\zihao{-5},
+  columns=fullflexible,
+  breaklines=true,
+  keepspaces=true,
+  showstringspaces=false,
+  frame=single,
+  rulecolor=\color{SDUred!35},
+  backgroundcolor=\color{codebg},
+  xleftmargin=0.4em,
+  xrightmargin=0.4em,
+  aboveskip=0.65em,
+  belowskip=0.65em
+}
+
+\newtcolorbox{reportnote}[1]{
+  enhanced,
+  breakable,
+  colback=SDUlight,
+  colframe=SDUred!55,
+  boxrule=0.45pt,
+  arc=1pt,
+  left=7pt,right=7pt,top=6pt,bottom=6pt,
+  title={#1},
+  coltitle=SDUred,
+  fonttitle=\heiti\bfseries
+}
+
+\newcommand{\FixedFigure}[4][0.62\textheight]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=#1,keepaspectratio]{#2}
+    \caption*{{\bfseries\color{SDUred}图#3}\quad\color{SDUdark}#4}
+  \end{figure}
+}
+
+\newcommand{\FixedFigureTrim}[5][0.62\textheight]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=#1,keepaspectratio,trim=#5,clip]{#2}
+    \caption*{{\bfseries\color{SDUred}图#3}\quad\color{SDUdark}#4}
+  \end{figure}
+}
+
+% ==================== 封面填写项 ====================
+\newcommand{\CoverLabel}[1]{\makebox[5em][s]{\songti #1}}
+\newcommand{\CoverFill}[1]{\underline{\makebox[11.0cm][c]{\songti\strut #1}}}
+
+\begin{document}
+
+% ==================== 封面：布局严格继承模板 ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{-1.0cm}
+\includegraphics[width=0.60\textwidth]{sdu_logo.jpg}
+
+\vspace{0.25cm}
+
+{\heiti\zihao{1}\bfseries SM3 软件实现与优化}\\[0.45cm]
+{\heiti\zihao{1}\bfseries 实验报告}\\[0.75cm]
+{\kaishu\zihao{3}\color{SDUdark} 作业 4：x86 AVX2 与 ARM64 NEON SIMD 优化}
+
+\vspace{1.15cm}
+
+\zihao{4}
+\setlength{\tabcolsep}{0pt}
+\renewcommand{\arraystretch}{1.75}
+\begin{tabular}{@{}r l@{}}
+  \CoverLabel{课程名称} & \CoverFill{网络安全创新创业实践课} \\
+  \CoverLabel{学院} & \CoverFill{网络空间安全学院(研究院)} \\
+  \CoverLabel{负责人姓名} & \CoverFill{衣洪顺 202322460128} \\
+  \CoverLabel{成员姓名} & \CoverFill{孙增吉 202300460070} \\
+  \CoverLabel{} & \CoverFill{王浩博 202322460131} \\
+  \CoverLabel{} & \CoverFill{邓方旭 202300460162} \\
+\end{tabular}
+
+\vfill
+
+{\zihao{3}\songti 2026年7月24日}
+
+\vspace{0.6cm}
+{\color{SDUred!80}\rule{0.72\textwidth}{1pt}}
+\end{center}
+\end{titlepage}
+
+% ==================== 目录 ====================
+\pagenumbering{Roman}
+\begin{spacing}{1.18}
+\tableofcontents
+\end{spacing}
+\thispagestyle{plain}
+\clearpage
+\pagenumbering{arabic}
+
+% ==================== 正文 ====================
+\section{实验目的}
+
+本实验的目标是在理解 SM3 消息扩展与压缩函数的基础上，完成可移植、可验证的通用 C 实现，并在 x86-64 与 ARM64 两种架构上使用不同 SIMD 指令集实现优化版本。具体目标如下：
+
+\begin{itemize}
+  \item 实现符合 GB/T 32905-2016 算法结构的 SM3 通用 C 版本，支持一次性与流式输入、任意长度和多分组消息；
+  \item 在 x86-64 上使用 AVX2 256 位整数向量实现八条等长消息并行，在 ARM64 上使用 NEON/ASIMD 128 位整数向量实现四条等长消息并行；
+  \item 体现 SIMD 寄存器与通用寄存器的职责分工，并通过限定核心反汇编验证实际生成的指令；
+  \item 建立包含标准向量、边界输入、标量等价、Sanitizer 和可重复性能测试的证据链。
+\end{itemize}
+
+\begin{reportnote}{优化对象}
+本实验优化的是多条独立消息的批处理吞吐量。AVX2/NEON API 都不是单消息接口，因此不能把 speedup 解释为单条消息延迟按同样比例下降。
+\end{reportnote}
+
+\section{SM3 算法原理}
+
+\subsection{总体结构与填充}
+
+SM3 是输出长度为 256 位的迭代型密码杂凑算法。输入消息首先附加一个“1”比特，再补零，使末尾保留 64 位用于编码原消息比特长度；填充后的消息长度为 512 位的整数倍。实现以大端方式解析每个 512 位分组中的 16 个 32 位字，并以 8 个 32 位字组成链变量。
+
+\begin{lstlisting}
+IV = 7380166F 4914B2B9 172442D7 DA8A0600
+     A96F30BC 163138AA E38DEE4D B0FB0E4E
+\end{lstlisting}
+
+\subsection{消息扩展}
+
+对每个 512 位分组，先得到 $W_0$--$W_{15}$，再扩展到 $W_0$--$W_{67}$，并构造 $W'_0$--$W'_{63}$。所有运算均在 32 位无符号整数上进行，循环移位与异或构成 $P_1$ 置换：
+
+\begin{align}
+W_j &= P_1(W_{j-16}\oplus W_{j-9}\oplus \operatorname{ROTL}(W_{j-3},15)) \notag\\
+&\quad\oplus \operatorname{ROTL}(W_{j-13},7)\oplus W_{j-6},\quad 16\le j\le 67,\\
+W'_j &= W_j\oplus W_{j+4},\quad 0\le j\le 63,\\
+P_1(X) &= X\oplus \operatorname{ROTL}(X,15)\oplus \operatorname{ROTL}(X,23).
+\end{align}
+
+\subsection{压缩函数}
+
+压缩函数迭代 64 轮。第 0--15 轮的 FF、GG 均为三输入异或；第 16--63 轮分别采用 majority 与 choose 形式。每轮计算 SS1、SS2、TT1 和 TT2，更新 A--H，最后将轮结果与输入链变量异或形成新的链值。$P_0(X)=X\oplus\operatorname{ROTL}(X,9)\oplus\operatorname{ROTL}(X,17)$。C 语言中使用 \texttt{uint32\_t} 使自然溢出等价于模 $2^{32}$ 加法。
+
+\section{通用 C 实现与 SIMD 总体设计}
+
+\subsection{通用 C 接口与数据流}
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{2.3cm}|p{3.0cm}|X|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{接口} & \textbf{职责} & \textbf{实现要点} \\
+\hline
+\texttt{sm3\_init} & 初始化上下文 & 装入 8 个初始向量，清零累计长度与缓冲区长度 \\
+\hline
+\texttt{sm3\_update} & 流式吸收输入 & 补齐残留分组，直接压缩完整 64B 分组，保存尾部 \\
+\hline
+\texttt{sm3\_final} & 完成填充并输出摘要 & 写入 0x80、零填充与 64 位大端比特长度，输出 32B 摘要 \\
+\hline
+\texttt{sm3\_hash} & 一次性封装 & 依次调用 init、update 与 final \\
+\hline
+\end{tabularx}
+\caption{通用 C 接口及职责}
+\end{table}
+
+通用实现只依赖标准 C11，不进行未对齐指针强制转换，也不依赖主机字节序或外部密码库。完整分组直接从输入读取，尾部仅在上下文缓冲区中完成填充。该版本既作为独立可用实现，也作为 SIMD 版本正确性和性能配对的标量基准。
+
+\subsection{跨消息 SIMD 布局}
+
+SM3 单条消息内部的 64 轮存在前后依赖，难以直接并行化。项目采用跨消息并行：把多条独立消息在同一轮次的同名状态字装入一个向量。例如 AVX2 的向量 A 同时保存 8 条消息各自的 A，NEON 的向量 A 保存 4 条消息各自的 A。这样，每条向量指令在不改变算法依赖关系的前提下，同时推进多个 SM3 实例。
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{3.0cm}|X|X|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{项目} & \textbf{x86 AVX2} & \textbf{ARM64 NEON} \\
+\hline
+向量宽度 & 256 位 & 128 位 \\
+\hline
+32 位 lane 数 & 8 & 4 \\
+\hline
+批处理接口 & \texttt{sm3\_hash8\_avx2} & \texttt{sm3\_hash4\_neon} \\
+\hline
+输入约束 & 8 条独立等长消息 & 4 条独立等长消息 \\
+\hline
+lane 映射 & lane $i\leftrightarrow$ messages[$i$] $\leftrightarrow$ digests[$i$] & lane $i\leftrightarrow$ messages[$i$] $\leftrightarrow$ digests[$i$] \\
+\hline
+\end{tabularx}
+\caption{两种 SIMD 实现的 lane 组织}
+\end{table}
+
+\subsection{SIMD 与通用寄存器的职责分工}
+
+向量寄存器承担数据通路中的高重复算术：A--H 状态、W/$W'$、异或与按位逻辑、32 位模加、P0/P1 和固定次数循环移位。通用寄存器及标量逻辑承担控制与搬运：消息地址、lane/分组索引、消息长度、尾部填充、大端标量装载、标量轮常量旋转以及摘要拆分。该混合设计避免把地址管理和不规则尾部处理强行向量化，同时把最密集的 64 轮运算放入 SIMD。
+
+\section{实验平台与工具链}
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{2.2cm}|X|p{3.3cm}|p{2.0cm}|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{平台} & \textbf{处理器与架构} & \textbf{SIMD 能力} & \textbf{编译器} \\
+\hline
+x86/WSL2 & Intel Core i7-13700H；x86\_64；20 个逻辑 CPU & AVX2 可用；AVX-512F 不可用 & GCC 13.3.0 \\
+\hline
+ARM64/鲲鹏 & Kunpeng-920；aarch64；64 个逻辑 CPU & ASIMD/NEON 可用 & GCC 11.4.0 \\
+\hline
+\end{tabularx}
+\caption{实验平台与编译环境}
+\end{table}
+
+\subsection{x86/WSL 平台}
+
+x86 实验运行于 Windows WSL2 的 Ubuntu 环境。平台检测确认 \texttt{uname -m} 为 x86\_64，处理器为第 13 代 Intel Core i7-13700H，系统可见 20 个逻辑 CPU；CPU 标志包含 AVX 与 AVX2，但不包含 AVX-512F，因此选择 AVX2 作为本实验的 x86 指令集。环境信息如图1所示。
+
+\FixedFigure[0.28\textheight]{01_x86_environment.png}{1}{x86-64 实验平台与 AVX2 指令集支持情况}
+
+该检测结果既说明二进制具备运行 AVX2 指令的硬件前提，也解释了没有选择 AVX-512 的原因。WSL、后台负载、动态频率和混合核心调度仍可能造成吞吐波动，因此正式比较只在本机同一逻辑 CPU 与同一测试流程内进行。
+
+\subsection{ARM64/鲲鹏 920 平台}
+
+ARM64 实验在鲲鹏 920 服务器上远程编译与运行。平台为 aarch64，具有 64 个逻辑 CPU、每核 1 线程、每插槽 32 核和 2 个 NUMA 节点；HWCAP/CPU features 中包含 asimd，满足 NEON 实现的执行条件。平台信息如图5所示。
+
+\FixedFigure[0.38\textheight]{05_arm64_environment.png}{5}{鲲鹏 920 ARM64 平台与 ASIMD/NEON 支持情况}
+
+ARM64 平台与 x86 平台在处理器、操作系统、编译器及并行 lane 数上均不同，因此后续只在鲲鹏内部比较 scalar-batch4 与 neon-batch4，不以两台机器的绝对 MiB/s 判断架构优劣。
+
+\section{x86 AVX2 八路实现}
+
+\subsection{接口与八路状态布局}
+
+x86 专用接口 \texttt{sm3\_hash8\_avx2} 一次处理 8 条长度相同的独立消息。8 个 \texttt{\_\_m256i} 向量分别保存 A--H，每个向量的 lane 0--7 与 \texttt{messages[0]}--\texttt{messages[7]} 一一对应，输出顺序保持不变。输入长度可为 0，非空输入要求 8 个消息指针均有效。
+
+\begin{lstlisting}
+int sm3_hash8_avx2(const uint8_t *messages[8], size_t len,
+                   uint8_t digests[8][SM3_DIGEST_SIZE]);
+\end{lstlisting}
+
+\subsection{消息扩展与压缩轮向量化}
+
+\texttt{load\_word8} 对 8 条消息同一字偏移执行大端装载，并用 \texttt{\_mm256\_setr\_epi32} 组成向量。\texttt{W[68]}、\texttt{W1[64]}、A--H 全部为 \texttt{\_\_m256i}；\texttt{\_mm256\_xor\_si256}、\texttt{\_mm256\_and\_si256}、\texttt{\_mm256\_or\_si256}、\texttt{\_mm256\_add\_epi32} 以及移位后按位或分别实现异或、布尔函数、模加和循环移位。轮常量先在标量寄存器中旋转，再广播到 8 个 lane。
+
+\subsection{分组读取、填充与摘要输出}
+
+完整 64 字节分组直接通过 8 个消息指针读取，不复制整条消息。处理尾部时，每个 lane 仅准备最多 128 字节的局部 padding，依据 remainder 是否小于 56 决定压缩一个或两个填充分组。最终用 \texttt{\_mm256\_storeu\_si256} 将每个状态向量拆成 8 个标量字，再按大端写入各 lane 的 32 字节摘要。
+
+\subsection{编译隔离与反汇编验证}
+
+Makefile 只在编译 \path{src/x86/sm3_avx2.c} 时加入 \texttt{-mavx2}；通用 C 对象、测试驱动和链接步骤不继承该架构开关。普通测试以 \texttt{-O2} 编译，性能对象以 \texttt{-O3} 编译，Sanitizer 对象以 \texttt{-O1 -g3} 和 ASan/UBSan 编译。限定 \texttt{sm3\_compress8} 的反汇编如图3所示。
+
+\FixedFigure[0.57\textheight]{03_avx2_disassembly.png}{3}{\texttt{sm3\_compress8} 中 YMM 向量寄存器与通用寄存器的混合使用}
+
+图3的反汇编片段以 \texttt{vmovdqa} 与 \texttt{mov} 为主，可证明 YMM 与 GPR 同时参与压缩过程。\path{avx2_correctness.txt} 中对限定压缩核心的完整检查进一步确认存在显式 AVX2 整数算术/逻辑指令，且没有 ZMM/AVX-512 指令，因此实现与编译目标一致。
+
+\section{ARM64 NEON 四路实现}
+
+\subsection{接口与四路状态布局}
+
+ARM64 专用接口 \texttt{sm3\_hash4\_neon} 一次处理 4 条等长消息。A--H、W/$W'$ 均采用 \texttt{uint32x4\_t}，lane 0--3 与 \texttt{messages[0]}--\texttt{messages[3]}、\texttt{digests[0]}--\texttt{digests[3]} 对应。空消息允许各 lane 指针为 NULL，非空消息必须提供全部有效指针，且接口不要求输入地址对齐。
+
+\begin{lstlisting}
+int sm3_hash4_neon(const uint8_t *messages[4], size_t len,
+                   uint8_t digests[4][SM3_DIGEST_SIZE]);
+\end{lstlisting}
+
+\subsection{消息扩展与压缩轮向量化}
+
+\texttt{load\_word4} 先对四条消息进行大端标量装载，再用 \texttt{vld1q\_u32} 形成 128 位向量。\texttt{vaddq\_u32}、\texttt{veorq\_u32}、\texttt{vandq\_u32}、\texttt{vorrq\_u32}、\texttt{vbicq\_u32} 及固定次数移位实现 SM3 的 32 位模加、布尔函数、P0/P1 与循环移位。轮常量在标量侧旋转后通过 \texttt{vdupq\_n\_u32} 广播。
+
+\subsection{尾部处理与摘要拆分}
+
+NEON 版本与 AVX2 版本采用相同的分组策略：完整分组直接读取；尾部只构造一个或两个 padding 分组；最终通过 \texttt{vst1q\_u32} 将每个状态向量拆分为 4 个 32 位字，再大端写出摘要。该实现没有使用 SVE 或 ARMv8.2-SM3 专用指令，优化重点是通用 ASIMD/NEON 的跨消息并行。
+
+\subsection{编译隔离与反汇编验证}
+
+Makefile 仅对 \path{src/arm64/sm3_neon.c} 的架构专用对象加入 \texttt{-march=armv8-a+simd}，通用实现和测试驱动仍使用通用 CFLAGS。为了让反汇编边界清晰，压缩核心 \texttt{sm3\_compress4\_neon} 使用 noinline 属性。限定压缩核心的反汇编结果如图7所示。
+
+\FixedFigureTrim[0.48\textheight]{07_neon_disassembly.png}{7}{\texttt{sm3\_compress4\_neon} 中 ASIMD 向量指令与通用寄存器的混合使用}{0 0 0 65}
+
+图7中既有 x0--x7、w2 等通用寄存器，也有 v0、v1、v2、v19、v20 等向量寄存器，并可见 \texttt{shl}、\texttt{ushr}、\texttt{orr}、\texttt{eor} 等 ASIMD 指令。正式检查同时确认未出现 SVE 和 ARM SM3 扩展指令，因而可将性能收益归因于 NEON/ASIMD 跨消息实现，而非专用散列指令。
+
+\section{正确性与安全性验证}
+
+\subsection{验证方案}
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{2.3cm}|X|X|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{验证层次} & \textbf{主要用例} & \textbf{目的} \\
+\hline
+标准向量 & 空消息、\texttt{"abc"}、\texttt{"abcd"} 重复 16 次 & 与独立已知摘要比较 \\
+\hline
+流式与边界 & 0、1、55、56、63、64、65、127、128、129B 等 & 覆盖分组与填充分界 \\
+\hline
+SIMD 等价性 & 不同 lane 内容、1024B、16384B 等 & 逐 lane 与通用 C 摘要比较 \\
+\hline
+接口安全 & NULL 参数、空消息规则、输出 canary & 检查错误处理与越界写 \\
+\hline
+动态检查 & AddressSanitizer、UndefinedBehaviorSanitizer & 发现内存错误和未定义行为 \\
+\hline
+反汇编 & 限定压缩核心的寄存器与指令族 & 确认实际生成 SIMD/GPR 混合代码 \\
+\hline
+\end{tabularx}
+\caption{正确性与实现验证覆盖范围}
+\end{table}
+
+通用 C 的一次性接口与流式接口相互校验，SIMD 测试则以通用 C 为逐 lane 参照。标准向量中，\texttt{SM3("abc")} 的摘要为：
+
+\begin{lstlisting}
+66c7f0f462eeedd9d1f2d46bdc10e4e2
+4167c4875cf2f7a2297da02b8f4ba8e0
+\end{lstlisting}
+
+canary 在摘要缓冲区前后布置固定字节，用于发现越界写。
+
+\subsection{x86 AVX2 验证}
+
+x86 记录先从源码重建并运行通用测试，再运行普通 AVX2 测试、ASan/UBSan 版本和限定核心反汇编检查。所有步骤均返回成功，最终结论如图2所示。
+
+\FixedFigure[0.22\textheight]{02_x86_correctness.png}{2}{x86 通用 C 与 AVX2 版本的正确性、Sanitizer 和反汇编检查结果}
+
+结果表明通用实现的标准向量与边界测试通过，AVX2 八路实现对不同 lane、边界长度和长消息均与标量结果一致，Sanitizer 未报告错误，反汇编检查也满足 AVX2/GPR 混合且无 AVX-512 的预期。
+
+\subsection{ARM64 NEON 验证}
+
+ARM64 记录在鲲鹏节点从源码重建，依次执行通用回归、普通 NEON 测试、Sanitizer 测试和指令检查。结果如图6所示。
+
+\FixedFigure[0.25\textheight]{06_arm64_correctness.png}{6}{ARM64 通用 C 与 NEON 版本的正确性、Sanitizer 和反汇编检查结果}
+
+NEON 四路测试覆盖空消息的 NULL lane 约定、四条不同短消息、边界长度、标量等价、canary 和非法参数。普通与 ASan/UBSan 测试均通过，限定核心检查确认 ASIMD/GPR 混合，且没有 SVE 或 ARM SM3 专用指令。
+
+\section{性能测试方法}
+
+\subsection{公平配对定义}
+
+x86 配对 benchmark 在同一进程中使用同一组 8 条确定性等长消息：scalar-batch8 每次迭代顺序调用 8 次 \texttt{sm3\_hash}，avx2-batch8 每次迭代调用 1 次 \texttt{sm3\_hash8\_avx2}。ARM64 配对同理：scalar-batch4 顺序调用 4 次通用接口，neon-batch4 调用 1 次 \texttt{sm3\_hash4\_neon}。每一对模式在一次迭代中处理相同总字节数。
+
+\begin{reportnote}{公平性边界}
+AVX2 只能与 scalar-batch8 配对，NEON 只能与 scalar-batch4 配对；generic benchmark 中的 single 或 scalar-batch8 不能替代 NEON 的四路标量对照。
+\end{reportnote}
+
+\subsection{计时与统计}
+
+\begin{enumerate}
+  \item 使用确定性消息，并在正式计时前校验 SIMD 摘要与标量参考摘要一致；
+  \item 两种模式分别预热和自适应校准，在逻辑 CPU 0 上绑核运行；
+  \item 采用 \texttt{CLOCK\_MONOTONIC\_RAW} 采集 7 个独立样本，奇数样本先测标量，偶数样本先测 SIMD，以削弱顺序偏差；
+  \item 报告中位耗时、最小耗时、中位 MiB/s 与中位 ns/byte；用 checksum 与 measured fold 防止计算被优化器删除，并在每个样本后复核摘要。
+\end{enumerate}
+
+\begin{align}
+\mathrm{MiB/s} &= \frac{\mathrm{processed\ bytes}}{\mathrm{seconds}\times 1024\times1024},\\
+\mathrm{ns/byte} &= \frac{\mathrm{elapsed\ nanoseconds}}{\mathrm{processed\ bytes}},\\
+\mathrm{speedup} &= \frac{\mathrm{SIMD\ median\ MiB/s}}{\mathrm{paired\ scalar\ median\ MiB/s}}.
+\end{align}
+
+吞吐量比值还使用 scalar ns/byte 除以 SIMD ns/byte 交叉验证。正式数据来自 \path{avx2_speedup.csv} 与 \path{neon_speedup.csv}，没有使用估算值、挑选值或跨平台拼接结果。
+
+\newpage
+\section{x86 性能结果与分析}
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{|p{1.8cm}|X|X|X|X|p{1.55cm}|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{每条消息长度/B} & \textbf{Scalar/MiB·s$^{-1}$} & \textbf{AVX2/MiB·s$^{-1}$} & \textbf{Scalar/ns·B$^{-1}$} & \textbf{AVX2/ns·B$^{-1}$} & \textbf{Speedup} \\
+\hline
+64 & 89.958588 & 701.187791 & 10.601259 & 1.360084 & 7.794562$\times$ \\
+\hline
+1024 & 171.780266 & 1379.452367 & 5.551711 & 0.691343 & 8.030331$\times$ \\
+\hline
+16384 & 183.184826 & 1450.144054 & 5.206077 & 0.657641 & 7.916289$\times$ \\
+\hline
+1048576 & 182.933122 & 1438.588878 & 5.213240 & 0.662923 & 7.864015$\times$ \\
+\hline
+\end{tabularx}
+\caption{x86 scalar-batch8 与 avx2-batch8 配对性能}
+\end{table}
+
+正式表格与终端摘录如图4所示。四个长度的 speedup 位于 7.794562--8.030331 倍之间，接近八路并行的理论 lane 数。64B 时固定调用、装载与填充开销占比更高，因此加速略低；1024B 达到最高值 8.030331 倍；16KiB 与 1MiB 场景稳定在约 7.9 倍，说明完整分组直接读取和批量压缩在长消息下保持良好吞吐。
+
+\FixedFigure[0.23\textheight]{04_avx2_performance.png}{4}{x86 scalar-batch8 与 avx2-batch8 的配对性能结果}
+
+两次相同 CPU 的完整运行中，checksum 与 measured fold 完全一致，8 个吞吐结果的相对差异均未超过 2.5\%。这支持结果的可重复性，但不消除 WSL 调度、后台负载与动态频率带来的系统性影响。
+
+\newpage
+\section{ARM64 性能结果与分析}
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{|p{1.8cm}|X|X|X|X|p{1.55cm}|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{每条消息长度/B} & \textbf{Scalar/MiB·s$^{-1}$} & \textbf{NEON/MiB·s$^{-1}$} & \textbf{Scalar/ns·B$^{-1}$} & \textbf{NEON/ns·B$^{-1}$} & \textbf{Speedup} \\
+\hline
+64 & 44.860010 & 98.090945 & 21.258897 & 9.722348 & 2.186601$\times$ \\
+\hline
+1024 & 86.478792 & 191.595059 & 11.027840 & 4.977552 & 2.215515$\times$ \\
+\hline
+16384 & 91.757133 & 203.637160 & 10.393463 & 4.683204 & 2.219306$\times$ \\
+\hline
+1048576 & 89.245524 & 203.575395 & 10.685962 & 4.684625 & 2.281071$\times$ \\
+\hline
+\end{tabularx}
+\caption{ARM64 scalar-batch4 与 neon-batch4 配对性能}
+\end{table}
+
+正式表格与终端摘录如图8所示。NEON 四路在四种消息长度上获得 2.186601--2.281071 倍批处理吞吐加速。64B 场景受固定装载、填充与摘要拆分开销影响，加速为 2.186601 倍；随消息增大，SIMD 压缩轮在总运行时间中的占比提高，1MiB 场景达到 2.281071 倍。
+
+\FixedFigure[0.23\textheight]{08_neon_performance.png}{8}{ARM64 scalar-batch4 与 neon-batch4 的配对性能结果}
+
+两次正式运行的 checksum 与 measured fold 完全一致，所有吞吐结果的相对差异均低于 0.5\%。需要注意，ARM 通用 C 源码没有显式 NEON intrinsic 或 ARM 专用编译参数，但 GCC 可能在 \texttt{-O3} 下自动生成部分 ASIMD 指令，这会抬高标量基线并压缩显式 NEON 版本的相对 speedup。
+
+\begin{reportnote}{不可直接横比}
+AVX2 为 8 lane，NEON 为 4 lane，且 x86/WSL 与鲲鹏的硬件、系统和编译器不同。不能用 7.8--8.0$\times$ 与约 2.2$\times$ 直接给两种架构或实现排名，也不能比较两台机器的绝对 MiB/s。
+\end{reportnote}
+
+\section{实验局限与总结}
+
+\subsection{实验局限}
+
+\begin{itemize}
+  \item SIMD API 要求同一批次内消息等长，并固定为 AVX2 八路或 NEON 四路；未实现变长 lane 调度、动态拼批或掩码执行；
+  \item 性能指标反映多消息批处理吞吐，不反映单消息低延迟场景，也不包含多线程扩展能力；
+  \item x86 数据可能受 WSL、后台负载、动态频率和混合核心调度影响；ARM 通用 C 可能受到编译器自动向量化影响；
+  \item 实验未使用 AVX-512、SVE、ARM SM3 专用指令、perf、硬件计数器或系统级性能调优；
+  \item 反汇编记录与正式日志能够证明实现和结果；图3仅展示部分 AVX2 指令，因此相关结论同时依据限定压缩核心的完整检查日志给出。
+\end{itemize}
+
+\subsection{总结}
+
+本实验完成了通用 C、x86 AVX2 八路和 ARM64 NEON 四路三种 SM3 软件实现。跨消息 SIMD 布局在保持每条消息算法状态独立的同时，将消息扩展与 64 轮压缩中的密集 32 位运算映射到向量寄存器；地址、长度、填充和输出继续由通用寄存器及标量代码管理，满足“SIMD 寄存器与通用寄存器混合”的实验要求。
+
+完整验证链覆盖标准向量、流式与边界输入、逐 lane 标量等价、canary、非法参数、ASan/UBSan 和反汇编检查。正式性能结果显示，AVX2 八路获得 7.794562--8.030331 倍批处理吞吐加速，NEON 四路获得 2.186601--2.281071 倍批处理吞吐加速。结果证明跨消息 SIMD 对可并行的等长消息批次具有显著价值，同时也明确了 lane 数、等长输入和跨平台不可直接比较等适用边界。
+
+\section*{参考文献}
+\phantomsection
+\addcontentsline{toc}{section}{参考文献}
+\begingroup
+\zihao{-5}
+\begin{spacing}{1.08}
+\begin{enumerate}[leftmargin=*,label={\textnormal{[\arabic*]}},itemsep=0pt,topsep=0.2em,parsep=0pt]
+  \item 国家市场监督管理总局、国家标准化管理委员会. GB/T 32905-2016 信息安全技术 SM3密码杂凑算法[EB/OL]. \url{https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8119BD3A7E05397BE0A0AB82A}
+  \item YvxiDistinction. sdu-netsec-practice-lab4-sm3: SM3 软件实现与优化实验[CP/OL]. \url{https://github.com/YvxiDistinction/sdu-netsec-practice-lab4-sm3}. Tag: \texttt{lab4-final}; commit: \texttt{d7c4515daf465baf37a35fcd97e898c8cfa53253}.
+  \item 项目内 \path{README.md}、\path{Makefile}、\path{include}、\path{src}、\path{test}、\path{bench}、\path{scripts} 及 \path{results/x86}、\path{results/arm64} 源代码与正式实验记录。
+\end{enumerate}
+\end{spacing}
+\endgroup
+
+\newpage
+\section*{附录 A：项目分工}
+\phantomsection
+\addcontentsline{toc}{section}{附录 A：项目分工}
+
+项目从需求分析、算法实现、架构优化、实验验证到报告整理划分为四项工作，具体分工如下。
+
+\rowcolors{2}{SDUlight}{white}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{2.2cm}|p{3.0cm}|X|}
+\hline
+\rowcolor{SDUred!13}
+\textbf{成员} & \textbf{负责部分} & \textbf{主要工作} \\
+\hline
+衣洪顺 & 项目统筹与通用实现 & 负责需求分解、总体技术路线与进度协调；完成 SM3 通用 C 实现、构建系统整合和最终成果复核。 \\
+\hline
+孙增吉 & x86 AVX2 优化与实验 & 完成 AVX2 八路并行实现，开展 x86 平台环境确认、正确性测试、反汇编验证和配对性能测试。 \\
+\hline
+王浩博 & ARM64 NEON 优化与实验 & 完成 NEON 四路并行实现，开展鲲鹏平台部署、正确性测试、反汇编验证和配对性能测试。 \\
+\hline
+邓方旭 & 综合验证与报告整理 & 完善标准向量、边界条件和 Sanitizer 验证，汇总实验数据与结果材料，负责实验报告撰写和 LaTeX 排版。 \\
+\hline
+\end{tabularx}
+\caption{项目成员分工}
+\end{table}
+
+\newpage
+\section*{附录 B：复现命令与结果索引}
+\phantomsection
+\addcontentsline{toc}{section}{附录 B：复现命令与结果索引}
+
+\subsection*{B.1 主要构建与验证命令}
+
+\begin{lstlisting}
+make generic && make test-generic && make test-generic-sanitize
+make avx2 && make test-avx2 && make test-avx2-sanitize
+make neon && make test-neon && make test-neon-sanitize
+SM3_BENCH_CPU=0 ./scripts/run_avx2_benchmark.sh
+SM3_BENCH_CPU=0 ./scripts/run_remote_arm64_neon_benchmark.sh
+\end{lstlisting}
+
+\subsection*{B.2 正式结果文件}
+
+\begin{itemize}
+  \item x86 环境：\path{results/x86/environment.txt}；
+  \item x86 通用与 AVX2 正确性：\path{results/x86/generic_correctness.txt}、\path{results/x86/avx2_correctness.txt}；
+  \item x86 AVX2 性能：\path{results/x86/avx2_benchmark.txt}、\path{avx2_benchmark.csv}、\path{avx2_speedup.csv}；
+  \item ARM64 环境：\path{results/arm64/environment.txt}；
+  \item ARM64 通用与 NEON 正确性：\path{results/arm64/generic_correctness.txt}、\path{results/arm64/neon_correctness.txt}；
+  \item ARM64 NEON 性能：\path{results/arm64/neon_benchmark.txt}、\path{neon_benchmark.csv}、\path{neon_speedup.csv}。
+\end{itemize}
+
+\end{document}
